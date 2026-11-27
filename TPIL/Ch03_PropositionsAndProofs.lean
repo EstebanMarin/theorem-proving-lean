@@ -11,7 +11,7 @@ namespace Ch03
 variable {p q r : Prop}
 
 /-! ## Propositions as types: a proof of `p → q` is a function -/
-theorem t1 : p → q → p := fun hp _ => hp
+theorem t1 : p → q → p := λ hp _ => hp
 
 /-! ## Conjunction -/
 example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
