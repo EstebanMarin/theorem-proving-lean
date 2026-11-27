@@ -1,0 +1,61 @@
+/-!
+# Chapter 3 — Propositions and Proofs
+https://lean-lang.org/theorem_proving_in_lean4/propositions_and_proofs.html
+
+Topics: propositions as types, working with propositions, propositional
+logic connectives (∧ ∨ ¬ ↔), classical logic.
+-/
+
+namespace Ch03
+
+variable {p q r : Prop}
+
+/-! ## Propositions as types: a proof of `p → q` is a function -/
+theorem t1 : p → q → p := fun hp _ => hp
+
+/-! ## Conjunction -/
+example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
+example (h : p ∧ q) : q ∧ p := ⟨h.right, h.left⟩   -- anonymous constructor
+
+/-! ## Disjunction -/
+example (hp : p) : p ∨ q := Or.inl hp
+example (h : p ∨ q) : q ∨ p :=
+  Or.elim h (fun hp => Or.inr hp) (fun hq => Or.inl hq)
+
+/-! ## Negation and falsity -/
+example (hpq : p → q) (hnq : ¬q) : ¬p :=
+  fun hp => hnq (hpq hp)
+
+example (hp : p) (hnp : ¬p) : q := absurd hp hnp
+
+/-! ## Logical equivalence -/
+theorem and_swap : p ∧ q ↔ q ∧ p :=
+  ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
+
+example (h : p ∧ q) : q ∧ p := (and_swap).mp h
+
+/-! ## Auxiliary subgoals with `have` and `suffices` -/
+example (h : p ∧ q) : q ∧ p :=
+  have hp : p := h.left
+  have hq : q := h.right
+  show q ∧ p from ⟨hq, hp⟩
+
+/-! ## Classical logic -/
+open Classical in
+theorem dne (h : ¬¬p) : p :=
+  Or.elim (em p) (fun hp => hp) (fun hnp => absurd hnp h)
+
+/-! ## Exercises from the chapter (solved) -/
+example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
+  ⟨fun ⟨hp, hqr⟩ => hqr.elim (fun hq => .inl ⟨hp, hq⟩) (fun hr => .inr ⟨hp, hr⟩),
+   fun h => h.elim (fun ⟨hp, hq⟩ => ⟨hp, .inl hq⟩) (fun ⟨hp, hr⟩ => ⟨hp, .inr hr⟩)⟩
+
+example : ¬(p ∨ q) ↔ ¬p ∧ ¬q :=
+  ⟨fun h => ⟨fun hp => h (.inl hp), fun hq => h (.inr hq)⟩,
+   fun ⟨hnp, hnq⟩ hpq => hpq.elim hnp hnq⟩
+
+example : ¬(p ↔ ¬p) := fun ⟨f, g⟩ =>
+  have hnp : ¬p := fun hp => f hp hp
+  hnp (g hnp)
+
+end Ch03
