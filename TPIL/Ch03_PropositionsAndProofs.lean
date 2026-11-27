@@ -11,7 +11,21 @@ namespace Ch03
 variable {p q r : Prop}
 
 /-! ## Propositions as types: a proof of `p → q` is a function -/
-theorem t1 : p → q → p := λ hp _ => hp
+theorem t1 : p → q → p := fun hp _ => hp
+
+/-! ## The book's thought experiment: building logic by hand
+Lean doesn't need this: `Proof p` is just `p`, `Implies p q` is just `p → q`. -/
+namespace Scaffold
+def Implies (p q : Prop) : Prop := p → q
+structure Proof (p : Prop) : Type where
+  proof : p
+
+axiom and_commut (p q : Prop) : Proof (Implies (And p q) (And q p))
+axiom modus_ponens (p q : Prop) : Proof (Implies p q) → Proof p → Proof q
+end Scaffold
+
+-- The real Lean way: no scaffolding needed
+example (p q : Prop) : p ∧ q → q ∧ p := fun ⟨hp, hq⟩ => ⟨hq, hp⟩
 
 /-! ## Conjunction -/
 example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
