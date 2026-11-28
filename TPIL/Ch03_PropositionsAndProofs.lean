@@ -158,10 +158,22 @@ example : (p ∧ q) ∧ r ↔ p ∧ (q ∧ r) :=
    (λ h: (p ∧ q) ∧ r => ⟨h.left.left, ⟨h.left.right, h.right⟩⟩)
    (λ h: p ∧ q ∧ r => ⟨⟨h.left, h.right.left⟩, h.right.right⟩)
 
-example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) := 
+example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) :=
   Iff.intro
-    (λ h₁: (p ∨ q) ∨ r => Or.elim h₁ (λ hpq: p ∨ q => Or.elim hpq (λ hp: p => Or.inl hp) (λ hq: q => Or.inr (Or.inl hq))) (λ hr => Or.inr (Or.inr hr)))
-    (λ h₂: p ∨ (q ∨ r) => (_))
+    -- forward: (p ∨ q) ∨ r → p ∨ (q ∨ r)
+    (λ h₁ : (p ∨ q) ∨ r =>
+      Or.elim h₁
+        (λ hpq : p ∨ q =>
+          Or.elim hpq
+            (λ hp : p => Or.inl hp)
+            (λ hq : q => Or.inr (Or.inl hq)))
+        (λ hr : r => Or.inr (Or.inr hr)))
+    -- backward: p ∨ (q ∨ r) → (p ∨ q) ∨ r
+    (λ h₂ : p ∨ (q ∨ r) =>
+      Or.elim h₂
+        (λ hp : p => _)
+        (λ hqr : q ∨ r => _))
+
 
 
 
