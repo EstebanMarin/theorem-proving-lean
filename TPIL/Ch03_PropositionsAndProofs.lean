@@ -11,10 +11,10 @@ namespace Ch03
 variable {p q r : Prop}
 
 /-! ## Propositions as types: a proof of `p → q` is a function -/
-theorem t1 : p → q → p := λ hp => λ hq => hp
+theorem t1 : p → q → p := λ hp => λ _ => hp
 theorem t1m : p → q → p :=
   λ hp : p =>
-  λ hq : q =>
+  λ _ : q =>
   show p from hp
 
 axiom hp : p 
@@ -43,7 +43,7 @@ theorem t2: q → p := t1 hp
 
 #check t2
 
-theorem t1rewrite { p q : Prop }(hp: p)(hq: q):p := hp
+theorem t1rewrite { p q : Prop }(hp: p)(_ : q):p := hp
 #print t1rewrite
 
 example (p q : Prop) : p ∧ q → q ∧ p := λ ⟨hp, hq⟩ => ⟨hq, hp⟩
@@ -51,10 +51,24 @@ example (p q : Prop) : p ∧ q → q ∧ p := λ ⟨hp, hq⟩ => ⟨hq, hp⟩
 variable (p q r s: Prop)
 
 -- funtion composition
+
+
 theorem t₁ (h₁: p → r)(h₂: r → s): (p → s) :=
   λ h₃: p =>
   show s from h₂ (h₁ h₃)
 #check t₁
+
+theorem t₂ (h₁: p → r)(h₂: r → s): (p → s) := by
+  intro h₃
+  apply h₁
+  apply h₂
+  exact h₃
+
+#check t₂
+
+
+
+
 
 /-! ## Conjunction -/
 example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
