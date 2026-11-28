@@ -96,15 +96,20 @@ example (h : p ∨ q) : q ∨ p  :=
   Or.elim h (λ hp => Or.inr hp) (λ hq => Or.inl hq)
 
 
+
 /-! ## Negation and falsity -/
 example (hpq : p → q) (hnq : ¬q) : ¬p :=
-  fun hp => hnq (hpq hp)
+  λ p => 
+  show False from hnq (hpq p)
 
 example (hp : p) (hnp : ¬p) : q := absurd hp hnp
 
 /-! ## Logical equivalence -/
 theorem and_swap : p ∧ q ↔ q ∧ p :=
-  ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
+  Iff.intro 
+    (λ h: p ∧ q => show q ∧ p from And.intro (And.right h) (And.left h))
+    (λ h: q ∧ p => show p ∧ q from And.intro (And.right h) (And.left h))
+
 
 -- example (h : p ∧ q) : q ∧ p := (and_swap).mp h
 
@@ -116,8 +121,36 @@ example (h : p ∧ q) : q ∧ p :=
 
 /-! ## Classical logic -/
 open Classical in
+
+variable (p: Prop)
+--x#check em p
 theorem dne (h : ¬¬p) : p :=
-  Or.elim (em p) (fun hp => hp) (fun hnp => absurd hnp h)
+  Or.elim (em p)
+    (λ hp: p => hp)
+    (λ hnp: ¬¬p => absurd hnp h)
+
+
+
+#print axioms dne
+
+
+example : p ∧ q ↔ q ∧ p := 
+  Iff.intro 
+    (λ h: p ∧ q => show q ∧ p from And.intro (And.right h) (And.left h))
+    (λ h: q ∧ p => show p ∧ q from And.intro (And.right h) (And.left h))
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /-! ## Exercises from the chapter (solved) -/
 example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
