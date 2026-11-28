@@ -160,7 +160,7 @@ example : (p ∧ q) ∧ r ↔ p ∧ (q ∧ r) :=
 
 example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) := 
   Iff.intro
-    (λ h₁: (p ∨ q) ∨ r => Or.elim h₁ (λ hpq: p ∧ q => Or.imp hpq (_) (_)) (λ hr => Or.inr (Or.inr hr)))
+    (λ h₁: (p ∨ q) ∨ r => Or.elim h₁ (λ hpq: p ∨ q => Or.elim hpq (λ hp: p => Or.inl hp) (λ hq: q => Or.inr (Or.inl hq))) (λ hr => Or.inr (Or.inr hr)))
     (λ h₂: p ∨ (q ∨ r) => (_))
 
 
