@@ -36,8 +36,7 @@ axiom modus_ponens (p q : Prop) : Proof (Implies p q) → Proof p → Proof q
 end Scaffold
 
 -- The real Lean way: no scaffolding needed
-theorem t1 : p → q → p := λ hp => λ hq => hp
-axiom hp : p
+-- (t1 and hp are already declared above at lines 14 and 20)
 
 theorem t2: q → p := t1 hp
 
@@ -59,9 +58,9 @@ theorem t₁ (h₁: p → r)(h₂: r → s): (p → s) :=
 #check t₁
 
 theorem t₂ (h₁: p → r)(h₂: r → s): (p → s) := by
-  intro h₃
-  apply h₁
-  apply h₂
+  intro h₃      -- goal: s
+  apply h₂      -- goal: r   (h₂ ends in s)
+  apply h₁      -- goal: p   (h₁ ends in r)
   exact h₃
 
 #check t₂
@@ -120,14 +119,17 @@ example (h : p ∧ q) : q ∧ p :=
   show q ∧ p from ⟨hq, hp⟩
 
 /-! ## Classical logic -/
-open Classical in 
-
 variable (p: Prop)
---x#check em p
+
+-- `open Classical in` applies only to the NEXT command, so it goes right above it
+open Classical in
+#check em p
+
+open Classical in
 theorem dne (h : ¬¬p) : p :=
-  Or.elim (em p)
+  Or.elim (em p)                    -- em p : p ∨ ¬p
     (λ hp: p => hp)
-    (λ hnp: ¬¬p => absurd hnp h)
+    (λ hnp: ¬p => absurd hnp h)     -- second case is ¬p (not ¬¬p)
 
 
 
