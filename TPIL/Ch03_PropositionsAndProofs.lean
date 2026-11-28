@@ -161,6 +161,17 @@ example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) :=
             (λ hq : q => Or.inl (Or.inr hq))
             (λ hr : r => Or.inr hr)))
 
+
+
+-- distributivity
+example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) := sorry
+
+
+example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) := sorry
+
+
+
+
 /-! ## Exercises from the chapter (solved) -/
 example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
   ⟨fun ⟨hp, hqr⟩ => hqr.elim (fun hq => .inl ⟨hp, hq⟩) (fun hr => .inr ⟨hp, hr⟩),
