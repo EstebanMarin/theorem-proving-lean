@@ -12,12 +12,13 @@ variable {p q r : Prop}
 
 /-! ## Propositions as types: a proof of `p → q` is a function -/
 theorem t1 : p → q → p := λ hp => λ _ => hp
+
 theorem t1m : p → q → p :=
   λ hp : p =>
   λ _ : q =>
   show p from hp
 
-axiom hp : p 
+axiom hp : p
 
 #print t1
 #print t1m
@@ -35,78 +36,69 @@ axiom and_commut (p q : Prop) : Proof (Implies (And p q) (And q p))
 axiom modus_ponens (p q : Prop) : Proof (Implies p q) → Proof p → Proof q
 end Scaffold
 
--- The real Lean way: no scaffolding needed
--- (t1 and hp are already declared above at lines 14 and 20)
-
-theorem t2: q → p := t1 hp
-
+-- The real Lean way: no scaffolding needed (t1 and hp are declared above)
+theorem t2 : q → p := t1 hp
 #check t2
 
-theorem t1rewrite { p q : Prop }(hp: p)(_ : q):p := hp
+theorem t1rewrite {p q : Prop} (hp : p) (_ : q) : p := hp
 #print t1rewrite
 
 example (p q : Prop) : p ∧ q → q ∧ p := λ ⟨hp, hq⟩ => ⟨hq, hp⟩
 
--- funtion composition
-
-
-theorem t₁ (h₁: p → r)(h₂: r → s): (p → s) :=
-  λ h₃: p =>
+-- function composition
+theorem t₁ (h₁ : p → r) (h₂ : r → s) : p → s :=
+  λ h₃ : p =>
   show s from h₂ (h₁ h₃)
 #check t₁
 
-theorem t₂ (h₁: p → r)(h₂: r → s): (p → s) := by
+theorem t₂ (h₁ : p → r) (h₂ : r → s) : p → s := by
   intro h₃      -- goal: s
   apply h₂      -- goal: r   (h₂ ends in s)
   apply h₁      -- goal: p   (h₁ ends in r)
   exact h₃
-
 #check t₂
 
-
-#check p → q → p ∧ q 
+#check p → q → p ∧ q
 #check ¬p → p ↔ False
 #check p ∧ q → q ∧ p
-
-
-
 
 /-! ## Conjunction -/
 example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
 example (h : p ∧ q) : q ∧ p := ⟨h.right, h.left⟩   -- anonymous constructor
 
-example (h₁ : p ∧ q):q := And.right h₁
-example (h₁: p ∧ q): q ∧ p := 
+example (h₁ : p ∧ q) : q := And.right h₁
+
+example (h₁ : p ∧ q) : q ∧ p :=
   And.intro (And.right h₁) (And.left h₁)
-example (h₁: p ∧ q): q ∧ p := ⟨h₁.right, h₁.left⟩
-example (h₁: p ∧ q ): q ∧ p ∧ p :=
+
+example (h₁ : p ∧ q) : q ∧ p := ⟨h₁.right, h₁.left⟩
+
+example (h₁ : p ∧ q) : q ∧ p ∧ p :=
   ⟨h₁.right, h₁.left, h₁.left⟩
 
 /-! ## Disjunction -/
 example (hp : p) : p ∨ q := Or.inl hp
-example (h : p ∨ q) : q ∨ p :=
-  Or.elim h (λ hp: p => Or.inr hp) (λ hq: q => Or.inl hq)
 
+example (h : p ∨ q) : q ∨ p :=
+  Or.elim h (λ hp : p => Or.inr hp) (λ hq : q => Or.inl hq)
 
 example (hp : p) : p ∨ q := Or.inl hp
-example (h : p ∨ q) : q ∨ p  := 
+
+example (h : p ∨ q) : q ∨ p :=
   Or.elim h (λ hp => Or.inr hp) (λ hq => Or.inl hq)
-
-
 
 /-! ## Negation and falsity -/
 example (hpq : p → q) (hnq : ¬q) : ¬p :=
-  λ p => 
-  show False from hnq (hpq p)
+  λ hp =>
+  show False from hnq (hpq hp)
 
 example (hp : p) (hnp : ¬p) : q := absurd hp hnp
 
 /-! ## Logical equivalence -/
 theorem and_swap : p ∧ q ↔ q ∧ p :=
-  Iff.intro 
-    (λ h: p ∧ q => show q ∧ p from And.intro (And.right h) (And.left h))
-    (λ h: q ∧ p => show p ∧ q from And.intro (And.right h) (And.left h))
-
+  Iff.intro
+    (λ h : p ∧ q => show q ∧ p from And.intro (And.right h) (And.left h))
+    (λ h : q ∧ p => show p ∧ q from And.intro (And.right h) (And.left h))
 
 -- example (h : p ∧ q) : q ∧ p := (and_swap).mp h
 
@@ -117,7 +109,7 @@ example (h : p ∧ q) : q ∧ p :=
   show q ∧ p from ⟨hq, hp⟩
 
 /-! ## Classical logic -/
-variable (p: Prop)
+variable (p : Prop)
 
 -- `open Classical in` applies only to the NEXT command, so it goes right above it
 open Classical in
@@ -126,37 +118,29 @@ open Classical in
 open Classical in
 theorem dne (h : ¬¬p) : p :=
   Or.elim (em p)                    -- em p : p ∨ ¬p
-    (λ hp: p => hp)
-    (λ hnp: ¬p => absurd hnp h)     -- second case is ¬p (not ¬¬p)
-
-
+    (λ hp : p => hp)
+    (λ hnp : ¬p => absurd hnp h)    -- second case is ¬p (not ¬¬p)
 
 #print axioms dne
 
--- conmutativity
+/-! ## Examples of propositional validities -/
 
-example : p ∧ q ↔ q ∧ p := 
-  Iff.intro 
-    (λ h: p ∧ q => show q ∧ p from And.intro (And.right h) (And.left h))
-    (λ h: q ∧ p => show p ∧ q from And.intro (And.right h) (And.left h))
-
-example : p ∨ q ↔ q ∨ p := 
-  Iff.intro 
-   (λ h: p ∨ q => Or.elim h (λ hp => Or.inr hp) (λ hq => Or.inl hq))
-   (λ h: q ∨ p => Or.elim h (λ h => Or.inr h) (λ h => Or.inl h))
-
-
-/- Associativity:
-
-    (p ∧ q) ∧ r ↔ p ∧ (q ∧ r)
-
-    (p ∨ q) ∨ r ↔ p ∨ (q ∨ r)
--/
-
-example : (p ∧ q) ∧ r ↔ p ∧ (q ∧ r) := 
+-- Commutativity
+example : p ∧ q ↔ q ∧ p :=
   Iff.intro
-   (λ h: (p ∧ q) ∧ r => ⟨h.left.left, ⟨h.left.right, h.right⟩⟩)
-   (λ h: p ∧ q ∧ r => ⟨⟨h.left, h.right.left⟩, h.right.right⟩)
+    (λ h : p ∧ q => show q ∧ p from And.intro (And.right h) (And.left h))
+    (λ h : q ∧ p => show p ∧ q from And.intro (And.right h) (And.left h))
+
+example : p ∨ q ↔ q ∨ p :=
+  Iff.intro
+    (λ h : p ∨ q => Or.elim h (λ hp => Or.inr hp) (λ hq => Or.inl hq))
+    (λ h : q ∨ p => Or.elim h (λ h => Or.inr h) (λ h => Or.inl h))
+
+-- Associativity
+example : (p ∧ q) ∧ r ↔ p ∧ (q ∧ r) :=
+  Iff.intro
+    (λ h : (p ∧ q) ∧ r => ⟨h.left.left, ⟨h.left.right, h.right⟩⟩)
+    (λ h : p ∧ q ∧ r => ⟨⟨h.left, h.right.left⟩, h.right.right⟩)
 
 example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) :=
   Iff.intro
@@ -171,18 +155,11 @@ example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) :=
     -- backward: p ∨ (q ∨ r) → (p ∨ q) ∨ r
     (λ h₂ : p ∨ (q ∨ r) =>
       Or.elim h₂
-        (λ hp : p =>  Or.inl (Or.inl hp))
+        (λ hp : p => Or.inl (Or.inl hp))
         (λ hqr : q ∨ r =>
           Or.elim hqr
-            (λ hq : q => _)
-            (λ hr : r => _)))
-
-
-
-
-
-
-
+            (λ hq : q => Or.inl (Or.inr hq))
+            (λ hr : r => Or.inr hr)))
 
 /-! ## Exercises from the chapter (solved) -/
 example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
