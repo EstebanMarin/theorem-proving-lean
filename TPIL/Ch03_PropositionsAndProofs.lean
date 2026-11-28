@@ -171,8 +171,13 @@ example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) :=
     -- backward: p ∨ (q ∨ r) → (p ∨ q) ∨ r
     (λ h₂ : p ∨ (q ∨ r) =>
       Or.elim h₂
-        (λ hp : p => _)
-        (λ hqr : q ∨ r => _))
+        (λ hp : p =>  Or.inl (Or.inl hp))
+        (λ hqr : q ∨ r =>
+          Or.elim hqr
+            (λ hq : q => _)
+            (λ hr : r => _)))
+
+
 
 
 
