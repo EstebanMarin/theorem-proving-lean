@@ -120,7 +120,7 @@ example (h : p ∧ q) : q ∧ p :=
   show q ∧ p from ⟨hq, hp⟩
 
 /-! ## Classical logic -/
-open Classical in
+open Classical in 
 
 variable (p: Prop)
 --x#check em p
