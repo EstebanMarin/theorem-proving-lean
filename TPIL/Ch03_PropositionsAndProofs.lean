@@ -85,7 +85,7 @@ example (h₁: p ∧ q ): q ∧ p ∧ p :=
 /-! ## Disjunction -/
 example (hp : p) : p ∨ q := Or.inl hp
 example (h : p ∨ q) : q ∨ p :=
-  Or.elim h (fun hp => Or.inr hp) (fun hq => Or.inl hq)
+  Or.elim h (λ hp: p => Or.inr hp) (λ hq: q => Or.inl hq)
 
 
 example (hp : p) : p ∨ q := Or.inl hp
@@ -160,8 +160,8 @@ example : (p ∧ q) ∧ r ↔ p ∧ (q ∧ r) :=
 
 example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) := 
   Iff.intro
-    (λ h: (p ∨ q) ∨ r => (_))
-    (λ h: p ∨ (q ∨ r) => (_))
+    (λ h₁: (p ∨ q) ∨ r => Or.elim h₁ (λ hpq: p ∧ q => Or.imp hpq (_) (_)) (λ hr => Or.inr (Or.inr hr)))
+    (λ h₂: p ∨ (q ∨ r) => (_))
 
 
 
