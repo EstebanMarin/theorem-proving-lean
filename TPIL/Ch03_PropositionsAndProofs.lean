@@ -173,10 +173,10 @@ example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
        have hqr: q ∨ r := h₁.right
        Or.elim hqr 
          (λ hq => show  (p ∧ q) ∨ (p ∧ r) from 
-           _
+           Or.inl ⟨hp, hq⟩
           ) 
          (λ hr => show  (p ∧ q) ∨ (p ∧ r) from 
-          _ 
+           Or.inr ⟨hp, hr⟩
          )
      )
 -- backward (p ∧ q) ∨ (p ∧ r) ∩f  p ∧ (q ∨ r)
@@ -200,21 +200,5 @@ example (h₁ : p ∧ q) : q ∧ p ∧ p :=
 -/
 
 example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) := sorry
-
-
-
-
-/-! ## Exercises from the chapter (solved) -/
-example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
-  ⟨fun ⟨hp, hqr⟩ => hqr.elim (fun hq => .inl ⟨hp, hq⟩) (fun hr => .inr ⟨hp, hr⟩),
-   fun h => h.elim (fun ⟨hp, hq⟩ => ⟨hp, .inl hq⟩) (fun ⟨hp, hr⟩ => ⟨hp, .inr hr⟩)⟩
-
-example : ¬(p ∨ q) ↔ ¬p ∧ ¬q :=
-  ⟨fun h => ⟨fun hp => h (.inl hp), fun hq => h (.inr hq)⟩,
-   fun ⟨hnp, hnq⟩ hpq => hpq.elim hnp hnq⟩
-
-example : ¬(p ↔ ¬p) := fun ⟨f, g⟩ =>
-  have hnp : ¬p := fun hp => f hp hp
-  hnp (g hnp)
 
 end Ch03
