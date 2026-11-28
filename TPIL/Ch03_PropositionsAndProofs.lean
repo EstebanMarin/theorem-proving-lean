@@ -164,8 +164,39 @@ example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) :=
 
 
 -- distributivity
-example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) := sorry
+example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) := 
+  Iff.intro
+-- forward p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r)
+    (λ h₁: p ∧ (q ∨ r) => 
+       have hp: p := h₁.left
+       have hqr: q ∨ r := h₁.right
+       Or.elim hqr 
+         (λ hq => show  (p ∧ q) ∨ (p ∧ r) from 
+           _
+          ) 
+         (λ hr => show  (p ∧ q) ∨ (p ∧ r) from 
+          _ 
+         )
+     )
+-- backward (p ∧ q) ∨ (p ∧ r) ∩f  p ∧ (q ∨ r)
+    (λ h => _)
 
+
+
+/-! ## Conjunction 
+example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
+example (h : p ∧ q) : q ∧ p := ⟨h.right, h.left⟩   -- anonymous constructor
+
+example (h₁ : p ∧ q) : q := And.right h₁
+
+example (h₁ : p ∧ q) : q ∧ p :=
+  And.intro (And.right h₁) (And.left h₁)
+
+example (h₁ : p ∧ q) : q ∧ p := ⟨h₁.right, h₁.left⟩
+
+example (h₁ : p ∧ q) : q ∧ p ∧ p :=
+  ⟨h₁.right, h₁.left, h₁.left⟩
+-/
 
 example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) := sorry
 
