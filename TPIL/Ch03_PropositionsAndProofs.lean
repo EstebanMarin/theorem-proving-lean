@@ -67,6 +67,10 @@ theorem t₂ (h₁: p → r)(h₂: r → s): (p → s) := by
 #check t₂
 
 
+#check p → q → p ∧ q 
+#check ¬p → p ↔ False
+#check p ∧ q → q ∧ p
+
 
 
 
@@ -74,10 +78,23 @@ theorem t₂ (h₁: p → r)(h₂: r → s): (p → s) := by
 example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
 example (h : p ∧ q) : q ∧ p := ⟨h.right, h.left⟩   -- anonymous constructor
 
+example (h₁ : p ∧ q):q := And.right h₁
+example (h₁: p ∧ q): q ∧ p := 
+  And.intro (And.right h₁) (And.left h₁)
+example (h₁: p ∧ q): q ∧ p := ⟨h₁.right, h₁.left⟩
+example (h₁: p ∧ q ): q ∧ p ∧ p :=
+  ⟨h₁.right, h₁.left, h₁.left⟩
+
 /-! ## Disjunction -/
 example (hp : p) : p ∨ q := Or.inl hp
 example (h : p ∨ q) : q ∨ p :=
   Or.elim h (fun hp => Or.inr hp) (fun hq => Or.inl hq)
+
+
+example (hp : p) : p ∨ q := Or.inl hp
+example (h : p ∨ q) : q ∨ p  := 
+  Or.elim h (λ hp => Or.inr hp) (λ hq => Or.inl hq)
+
 
 /-! ## Negation and falsity -/
 example (hpq : p → q) (hnq : ¬q) : ¬p :=
@@ -89,7 +106,7 @@ example (hp : p) (hnp : ¬p) : q := absurd hp hnp
 theorem and_swap : p ∧ q ↔ q ∧ p :=
   ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
 
-example (h : p ∧ q) : q ∧ p := (and_swap).mp h
+-- example (h : p ∧ q) : q ∧ p := (and_swap).mp h
 
 /-! ## Auxiliary subgoals with `have` and `suffices` -/
 example (h : p ∧ q) : q ∧ p :=
