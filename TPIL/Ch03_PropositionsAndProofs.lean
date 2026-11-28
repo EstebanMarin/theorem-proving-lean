@@ -179,8 +179,12 @@ example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
            Or.inr ⟨hp, hr⟩
          )
      )
--- backward (p ∧ q) ∨ (p ∧ r) ∩f  p ∧ (q ∨ r)
-    (λ h => _)
+-- backward (p ∧ q) ∨ (p ∧ r) ↔  p ∧ (q ∨ r)
+    (λ h₂: p ∧ q ∨ p ∧ r => 
+     Or.elim h₂ 
+       (λ h₂: p ∧ q => show  p ∧ (q ∨ r) from  _)
+       (λ h₃: p ∧ r => show  p ∧ (q ∨ r) from  _)
+     )
 
 
 
