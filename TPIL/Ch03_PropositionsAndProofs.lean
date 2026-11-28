@@ -47,8 +47,6 @@ theorem t1rewrite { p q : Prop }(hp: p)(_ : q):p := hp
 
 example (p q : Prop) : p ∧ q → q ∧ p := λ ⟨hp, hq⟩ => ⟨hq, hp⟩
 
-variable (p q r s: Prop)
-
 -- funtion composition
 
 
@@ -135,20 +133,35 @@ theorem dne (h : ¬¬p) : p :=
 
 #print axioms dne
 
+-- conmutativity
 
 example : p ∧ q ↔ q ∧ p := 
   Iff.intro 
     (λ h: p ∧ q => show q ∧ p from And.intro (And.right h) (And.left h))
     (λ h: q ∧ p => show p ∧ q from And.intro (And.right h) (And.left h))
 
+example : p ∨ q ↔ q ∨ p := 
+  Iff.intro 
+   (λ h: p ∨ q => Or.elim h (λ hp => Or.inr hp) (λ hq => Or.inl hq))
+   (λ h: q ∨ p => Or.elim h (λ h => Or.inr h) (λ h => Or.inl h))
 
 
+/- Associativity:
 
+    (p ∧ q) ∧ r ↔ p ∧ (q ∧ r)
 
+    (p ∨ q) ∨ r ↔ p ∨ (q ∨ r)
+-/
 
+example : (p ∧ q) ∧ r ↔ p ∧ (q ∧ r) := 
+  Iff.intro
+   (λ h: (p ∧ q) ∧ r => ⟨h.left.left, ⟨h.left.right, h.right⟩⟩)
+   (λ h: p ∧ q ∧ r => ⟨⟨h.left, h.right.left⟩, h.right.right⟩)
 
-
-
+example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) := 
+  Iff.intro
+    (λ h: (p ∨ q) ∨ r => (_))
+    (λ h: p ∨ (q ∨ r) => (_))
 
 
 
