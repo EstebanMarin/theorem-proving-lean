@@ -207,7 +207,12 @@ example : (p → (q → r)) ↔ (p ∧ q → r) :=
     (λ h: (p ∧ q → r) => λ hp: p => λ hq: q => h ⟨hp,hq⟩)
 
 example : ((p ∨ q) → r) ↔ (p → r) ∧ (q → r) :=
-  Iff.intro (λh: (p ∨ q) → r => show (p → r) ∧ (q → r) from ⟨λhp => hp, _⟩) (λh => _)
+  Iff.intro
+    (λh: (p ∨ q) → r =>
+      -- forwards (p ∨ q) → r) ↔ (p → r) ∧ (q → r)
+      ⟨λhp => h (Or.inl hp), λhq => h (Or.inr hq)⟩)
+    -- backward  (p → r) ∧ (q → r) ↔ (p ∨ q) → r)
+    (λh => _)
 
 example : ¬(p ∨ q) ↔ ¬p ∧ ¬q := sorry
 example : ¬p ∨ ¬q → ¬(p ∧ q) := sorry
