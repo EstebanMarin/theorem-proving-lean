@@ -1,0 +1,17 @@
+leanfmt: warning: using original source for /home/nix/mine/theorem-proving-lean/TPIL/Ch03_PropositionsAndProofs.lean: an intermediate result dropped or changed source tokens: some { index := 2540,
+  before? := some (LeanFmt.Formatter.Diagnostics.PreservationFragment.comment
+               "-- backwards  (p ∨ q) ∧ (p ∨ r) ↔  p ∨ (q ∧ r) "
+               "-- backwards  (p ∨ q) ∧ (p ∨ r) ↔  p ∨ (q ∧ r) "),
+  after? := some (LeanFmt.Formatter.Diagnostics.PreservationFragment.comment
+              "-- backwards  (p ∨ q) ∧ (p ∨ r) ↔  p ∨ (q ∧ r)"
+              "-- backwards  (p ∨ q) ∧ (p ∨ r) ↔  p ∨ (q ∧ r)") }
+format fallback: /home/nix/mine/theorem-proving-lean/TPIL/Ch03_PropositionsAndProofs.lean
+exception counts:
+  code changed: 0
+  line overflow: 0
+  missing rule: 0
+    registered Lean formatter: 0
+    Lean parser description: 0
+    no Lean formatter metadata: 0
+  format fallback: 1
+  not idempotent: 0

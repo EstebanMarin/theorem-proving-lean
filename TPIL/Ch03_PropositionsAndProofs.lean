@@ -183,24 +183,15 @@ example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
     -- backward (p ∧ q) ∨ (p ∧ r) ↔  p ∧ (q ∨ r)
     (λ h₂: p ∧ q ∨ p ∧ r =>
       Or.elim h₂
-        (λ h₂: p ∧ q => show p ∧ (q ∨ r) from _)
-        (λ h₃: p ∧ r => show p ∧ (q ∨ r) from _))
+        (λ h₃: p ∧ q => show p ∧ (q ∨ r) from ⟨h₃.left, Or.inl h₃.right⟩)
+        (λ h₄: p ∧ r => show p ∧ (q ∨ r) from ⟨h₄.left, Or.inr h₄.right⟩))
 
-/-! ## Conjunction
-example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
-example (h : p ∧ q) : q ∧ p := ⟨h.right, h.left⟩   -- anonymous constructor
-
-example (h₁ : p ∧ q) : q := And.right h₁
-
-example (h₁ : p ∧ q) : q ∧ p :=
-  And.intro (And.right h₁) (And.left h₁)
-
-example (h₁ : p ∧ q) : q ∧ p := ⟨h₁.right, h₁.left⟩
-
-example (h₁ : p ∧ q) : q ∧ p ∧ p :=
-  ⟨h₁.right, h₁.left, h₁.left⟩
--/
-
-example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) := sorry
+example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) :=
+  Iff.intro
+    -- forward p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r)
+    (λ h₁: p ∨ (q ∧ r) => _)
+    --    (λ h₁: p ∨ (q ∧ r) => show (p ∨ q) ∧ (p ∨ r) from _)
+    -- backwards  (p ∨ q) ∧ (p ∨ r) ↔  p ∨ (q ∧ r)
+    (λ h: (p ∨ q) ∧ (p ∨ r) => _)
 
 end Ch03
