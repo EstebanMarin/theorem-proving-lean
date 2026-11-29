@@ -4,3 +4,8 @@ defaultTargets = ["TPIL"]
 
 [[lean_lib]]
 name = "TPIL"
+
+[[require]]
+name = "leanfmt"
+scope = "duckki"
+rev = "v0.4.7"

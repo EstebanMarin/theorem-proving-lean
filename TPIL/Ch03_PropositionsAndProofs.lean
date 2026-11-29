@@ -11,12 +11,13 @@ namespace Ch03
 variable {p q r : Prop}
 
 /-! ## Propositions as types: a proof of `p → q` is a function -/
+
 theorem t1 : p → q → p := λ hp => λ _ => hp
 
 theorem t1m : p → q → p :=
   λ hp : p =>
-  λ _ : q =>
-  show p from hp
+    λ _ : q =>
+      show p from hp
 
 axiom hp : p
 
@@ -27,8 +28,10 @@ axiom hp : p
 
 /-! ## The book's thought experiment: building logic by hand
 Lean doesn't need this: `Proof p` is just `p`, `Implies p q` is just `p → q`. -/
+
 namespace Scaffold
 def Implies (p q : Prop) : Prop := p → q
+
 structure Proof (p : Prop) : Type where
   proof : p
 
@@ -48,7 +51,7 @@ example (p q : Prop) : p ∧ q → q ∧ p := λ ⟨hp, hq⟩ => ⟨hq, hp⟩
 -- function composition
 theorem t₁ (h₁ : p → r) (h₂ : r → s) : p → s :=
   λ h₃ : p =>
-  show s from h₂ (h₁ h₃)
+    show s from h₂ (h₁ h₃)
 #check t₁
 
 theorem t₂ (h₁ : p → r) (h₂ : r → s) : p → s := by
@@ -63,6 +66,7 @@ theorem t₂ (h₁ : p → r) (h₂ : r → s) : p → s := by
 #check p ∧ q → q ∧ p
 
 /-! ## Conjunction -/
+
 example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
 example (h : p ∧ q) : q ∧ p := ⟨h.right, h.left⟩   -- anonymous constructor
 
@@ -77,6 +81,7 @@ example (h₁ : p ∧ q) : q ∧ p ∧ p :=
   ⟨h₁.right, h₁.left, h₁.left⟩
 
 /-! ## Disjunction -/
+
 example (hp : p) : p ∨ q := Or.inl hp
 
 example (h : p ∨ q) : q ∨ p :=
@@ -88,13 +93,15 @@ example (h : p ∨ q) : q ∨ p :=
   Or.elim h (λ hp => Or.inr hp) (λ hq => Or.inl hq)
 
 /-! ## Negation and falsity -/
+
 example (hpq : p → q) (hnq : ¬q) : ¬p :=
   λ hp =>
-  show False from hnq (hpq hp)
+    show False from hnq (hpq hp)
 
 example (hp : p) (hnp : ¬p) : q := absurd hp hnp
 
 /-! ## Logical equivalence -/
+
 theorem and_swap : p ∧ q ↔ q ∧ p :=
   Iff.intro
     (λ h : p ∧ q => show q ∧ p from And.intro (And.right h) (And.left h))
@@ -103,12 +110,14 @@ theorem and_swap : p ∧ q ↔ q ∧ p :=
 -- example (h : p ∧ q) : q ∧ p := (and_swap).mp h
 
 /-! ## Auxiliary subgoals with `have` and `suffices` -/
+
 example (h : p ∧ q) : q ∧ p :=
   have hp : p := h.left
   have hq : q := h.right
   show q ∧ p from ⟨hq, hp⟩
 
 /-! ## Classical logic -/
+
 variable (p : Prop)
 
 -- `open Classical in` applies only to the NEXT command, so it goes right above it
@@ -155,40 +164,29 @@ example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) :=
     -- backward: p ∨ (q ∨ r) → (p ∨ q) ∨ r
     (λ h₂ : p ∨ (q ∨ r) =>
       Or.elim h₂
-        (λ hp : p => show (p ∨ q) ∨ r from
-           Or.inl (Or.inl hp))
-        (λ hqr : q ∨ r => 
+        (λ hp : p => show (p ∨ q) ∨ r from Or.inl (Or.inl hp))
+        (λ hqr : q ∨ r =>
           Or.elim hqr
-            (λ hq : q => show (p ∨ q) ∨ r) from Or.inl (Or.inr hq))
-            (λ hr : r => show (p ∨ q) ∨ r) from Or.inr hr)))
-
-
+            (λ hq : q => show (p ∨ q) ∨ r from Or.inl (Or.inr hq))
+            (λ hr : r => show (p ∨ q) ∨ r from Or.inr hr)))
 
 -- distributivity
-example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) := 
+example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
   Iff.intro
--- forward p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r)
-    (λ h₁: p ∧ (q ∨ r) => 
-       have hp: p := h₁.left
-       have hqr: q ∨ r := h₁.right
-       Or.elim hqr 
-         (λ hq => show  (p ∧ q) ∨ (p ∧ r) from 
-           Or.inl ⟨hp, hq⟩
-          ) 
-         (λ hr => show  (p ∧ q) ∨ (p ∧ r) from 
-           Or.inr ⟨hp, hr⟩
-         )
-     )
--- backward (p ∧ q) ∨ (p ∧ r) ↔  p ∧ (q ∨ r)
-    (λ h₂: p ∧ q ∨ p ∧ r => 
-     Or.elim h₂ 
-       (λ h₂: p ∧ q => show  p ∧ (q ∨ r) from  _)
-       (λ h₃: p ∧ r => show  p ∧ (q ∨ r) from  _)
-     )
+    -- forward p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r)
+    (λ h₁: p ∧ (q ∨ r) =>
+      have hp: p := h₁.left
+      have hqr: q ∨ r := h₁.right
+      Or.elim hqr
+        (λ hq => show (p ∧ q) ∨ (p ∧ r) from Or.inl ⟨hp, hq⟩)
+        (λ hr => show (p ∧ q) ∨ (p ∧ r) from Or.inr ⟨hp, hr⟩))
+    -- backward (p ∧ q) ∨ (p ∧ r) ↔  p ∧ (q ∨ r)
+    (λ h₂: p ∧ q ∨ p ∧ r =>
+      Or.elim h₂
+        (λ h₂: p ∧ q => show p ∧ (q ∨ r) from _)
+        (λ h₃: p ∧ r => show p ∧ (q ∨ r) from _))
 
-
-
-/-! ## Conjunction 
+/-! ## Conjunction
 example (hp : p) (hq : q) : p ∧ q := And.intro hp hq
 example (h : p ∧ q) : q ∧ p := ⟨h.right, h.left⟩   -- anonymous constructor
 
