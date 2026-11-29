@@ -140,6 +140,7 @@ example : p ∧ q ↔ q ∧ p :=
     (λ h : p ∧ q => show q ∧ p from And.intro (And.right h) (And.left h))
     (λ h : q ∧ p => show p ∧ q from And.intro (And.right h) (And.left h))
 
+-- Commutativity
 example : p ∨ q ↔ q ∨ p :=
   Iff.intro
     (λ h : p ∨ q => Or.elim h (λ hp => Or.inr hp) (λ hq => Or.inl hq))
@@ -151,6 +152,7 @@ example : (p ∧ q) ∧ r ↔ p ∧ (q ∧ r) :=
     (λ h : (p ∧ q) ∧ r => ⟨h.left.left, ⟨h.left.right, h.right⟩⟩)
     (λ h : p ∧ q ∧ r => ⟨⟨h.left, h.right.left⟩, h.right.right⟩)
 
+-- Associativity
 example : (p ∨ q) ∨ r ↔ p ∨ (q ∨ r) :=
   Iff.intro
     -- forward: (p ∨ q) ∨ r → p ∨ q ∨ r
@@ -186,6 +188,7 @@ example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
         (λ h₃: p ∧ q => show p ∧ (q ∨ r) from ⟨h₃.left, Or.inl h₃.right⟩)
         (λ h₄: p ∧ r => show p ∧ (q ∨ r) from ⟨h₄.left, Or.inr h₄.right⟩))
 
+-- distributivity
 example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) :=
   Iff.intro
     -- forward p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r)
@@ -199,5 +202,20 @@ example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) :=
       Or.elim hpq (λ hp : p => Or.inl hp)
         (λ hq : q =>
           Or.elim hpr (λ hp : p => Or.inl hp) (λ hr : r => Or.inr ⟨hq, hr⟩)))
+
+-- other properties
+example : (p → (q → r)) ↔ (p ∧ q → r) :=
+  Iff.intro (λ h => λ hpq => h hpq.left hpq.right) (λ h => _)
+
+example : ((p ∨ q) → r) ↔ (p → r) ∧ (q → r) := sorry
+example : ¬(p ∨ q) ↔ ¬p ∧ ¬q := sorry
+example : ¬p ∨ ¬q → ¬(p ∧ q) := sorry
+example : ¬(p ∧ ¬p) := sorry
+example : p ∧ ¬q → ¬(p → q) := sorry
+example : ¬p → (p → q) := sorry
+example : (¬p ∨ q) → (p → q) := sorry
+example : p ∨ False ↔ p := sorry
+example : p ∧ False ↔ False := sorry
+example : (p → q) → (¬q → ¬p) := sorry
 
 end Ch03
