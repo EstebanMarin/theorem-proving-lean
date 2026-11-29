@@ -196,6 +196,6 @@ example : p ∨ (q ∧ r) ↔ (p ∨ q) ∧ (p ∨ r) :=
     (λ h₂: (p ∨ q) ∧ (p ∨ r) =>
       have hpq: p ∨ q := h₂.left
       have hpr: p ∨ r := h₂.right
-      _)
-
+      Or.elim hpq (λ hp : p => Or.inl hp)
+        (λ hq : q => Or.elim hpr (λ hp : p => _) (λ hr : r => _)))
 end Ch03
