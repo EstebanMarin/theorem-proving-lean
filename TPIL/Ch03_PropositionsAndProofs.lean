@@ -232,7 +232,10 @@ example : ¬(p ∨ q) ↔ ¬p ∧ ¬q :=
         have h₅: ¬q := h₃.right
         Or.elim hpq (λhp => show False from h₄ hp) (λhq => show False from h₅ hq))
 
-example : ¬p ∨ ¬q → ¬(p ∧ q) := sorry
+example : ¬p ∨ ¬q → ¬(p ∧ q) :=
+  --  (λhnpq: ¬p ∨ ¬q => Or.elim hnpq (λhnp => λnp => _) (λhnq => _))
+  (λhnpq: ¬p ∨ ¬q => show ¬(p ∧ q) from (λh: p ∧ q => _))
+
 example : ¬(p ∧ ¬p) := sorry
 example : p ∧ ¬q → ¬(p → q) := sorry
 example : ¬p → (p → q) := sorry
