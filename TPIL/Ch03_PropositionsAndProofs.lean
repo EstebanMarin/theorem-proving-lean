@@ -8,7 +8,7 @@ logic connectives (∧ ∨ ¬ ↔), classical logic.
 
 namespace Ch03
 
-variable {p q r : Prop}
+variable {p q r s : Prop}
 
 /-! ## Propositions as types: a proof of `p → q` is a function -/
 
