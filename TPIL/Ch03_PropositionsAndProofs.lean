@@ -217,7 +217,13 @@ example : ((p ∨ q) → r) ↔ (p → r) ∧ (q → r) :=
       have h₃: q → r := h.right
       (λhpq: p ∨ q => Or.elim hpq (λhp => h₂ hp) (λhq => h₃ hq)))
 
-example : ¬(p ∨ q) ↔ ¬p ∧ ¬q := sorry
+example : ¬(p ∨ q) ↔ ¬p ∧ ¬q :=
+  Iff.intro
+    -- backward
+    (λh₂: ¬(p ∨ q) => show ¬p ∧ ¬q from ⟨_, _⟩)
+    -- forwards
+    (λh₃: ¬p ∧ ¬q => show ¬(p ∧ q) from _)
+
 example : ¬p ∨ ¬q → ¬(p ∧ q) := sorry
 example : ¬(p ∧ ¬p) := sorry
 example : p ∧ ¬q → ¬(p → q) := sorry
@@ -226,5 +232,15 @@ example : (¬p ∨ q) → (p → q) := sorry
 example : p ∨ False ↔ p := sorry
 example : p ∧ False ↔ False := sorry
 example : (p → q) → (¬q → ¬p) := sorry
+
+-- proving using classical
+
+example : (p → q ∨ r) → ((p → q) ∨ (p → r)) := sorry
+example : ¬(p ∧ q) → ¬p ∨ ¬q := sorry
+example : ¬(p → q) → p ∧ ¬q := sorry
+example : (p → q) → (¬p ∨ q) := sorry
+example : (¬q → ¬p) → (p → q) := sorry
+example : p ∨ ¬p := sorry
+example : (((p → q) → p) → p) := sorry
 
 end Ch03
