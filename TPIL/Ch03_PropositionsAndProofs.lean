@@ -219,9 +219,13 @@ example : ((p ∨ q) → r) ↔ (p → r) ∧ (q → r) :=
 
 example : ¬(p ∨ q) ↔ ¬p ∧ ¬q :=
   Iff.intro
-    -- backward
-    (λh₂: ¬(p ∨ q) => show ¬p ∧ ¬q from ⟨_, _⟩)
     -- forwards
+    (λh₂: ¬(p ∨ q) =>
+      show ¬p ∧ ¬q from ⟨
+        λhp => show False from h₂ (Or.inl hp),
+        λhq => show False from h₂ (Or.inr hq)
+      ⟩)
+    -- backwards
     (λh₃: ¬p ∧ ¬q => show ¬(p ∧ q) from _)
 
 example : ¬p ∨ ¬q → ¬(p ∧ q) := sorry
