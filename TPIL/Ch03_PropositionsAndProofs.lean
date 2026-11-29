@@ -118,8 +118,6 @@ example (h : p ∧ q) : q ∧ p :=
 
 /-! ## Classical logic -/
 
-variable (p : Prop)
-
 -- `open Classical in` applies only to the NEXT command, so it goes right above it
 open Classical in
 #check em p
@@ -209,7 +207,7 @@ example : (p → (q → r)) ↔ (p ∧ q → r) :=
     (λ h: (p ∧ q → r) => λ hp: p => λ hq: q => h ⟨hp,hq⟩)
 
 example : ((p ∨ q) → r) ↔ (p → r) ∧ (q → r) :=
-  Iff.intro (λh => λhpq => _) (λh => _)
+  Iff.intro (λh: (p ∨ q) → r => show (p → r) ∧ (q → r) from ⟨λhp => hp, _⟩) (λh => _)
 
 example : ¬(p ∨ q) ↔ ¬p ∧ ¬q := sorry
 example : ¬p ∨ ¬q → ¬(p ∧ q) := sorry
