@@ -283,8 +283,16 @@ open Classical in
 example : (p → q) → (¬p ∨ q) :=
   (λhptq => Or.elim (em p) (λhp => Or.inr (hptq hp)) (λhnp => Or.inl hnp))
 
-example : (¬q → ¬p) → (p → q) := sorry
-example : p ∨ ¬p := sorry
-example : (((p → q) → p) → p) := sorry
+open Classical in
+example : (¬q → ¬p) → (p → q) :=
+  (λh => Or.elim (em q) (λhq => λ_ => hq) (λhnq => λhp => absurd hp (h hnq)))
+
+open Classical in
+example : p ∨ ¬p :=
+  Or.elim (em p) (λhp => Or.inl hp) (λhnp => Or.inr hnp)
+
+open Classical in
+example : (((p → q) → p) → p) :=
+  λh => Or.elim (em p) (λhp => hp) (λhnp => h (λhp => absurd hp hnp))
 
 end Ch03
