@@ -264,7 +264,9 @@ example : (p → q) → (¬q → ¬p) :=
 open Classical in
 example : (p → q ∨ r) → ((p → q) ∨ (p → r)) :=
   (λh: p → q ∨ r =>
-    Or.elim (em p) (λ hp => Or.elim (h hp) (λh => _) (λh => _)) (λ hnp => _))
+    Or.elim (em p)
+      (λ hp => Or.elim (h hp) (λhq => Or.inl (λhp₁ => hq)) (λhr => Or.inr (λhp₂ => hr)))
+      (λ hnp => Or.inl (λhp => absurd hp hnp)))
 
 example : ¬(p ∧ q) → ¬p ∨ ¬q := sorry
 example : ¬(p → q) → p ∧ ¬q := sorry
