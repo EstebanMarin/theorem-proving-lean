@@ -261,7 +261,11 @@ example : (p → q) → (¬q → ¬p) :=
 
 -- proving using classical
 
-example : (p → q ∨ r) → ((p → q) ∨ (p → r)) := sorry
+open Classical in
+example : (p → q ∨ r) → ((p → q) ∨ (p → r)) :=
+  (λh: p → q ∨ r =>
+    Or.elim (em p) (λ hp => Or.elim (h hp) (λh => _) (λh => _)) (λ hnp => _))
+
 example : ¬(p ∧ q) → ¬p ∨ ¬q := sorry
 example : ¬(p → q) → p ∧ ¬q := sorry
 example : (p → q) → (¬p ∨ q) := sorry
