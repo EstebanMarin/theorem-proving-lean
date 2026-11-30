@@ -244,7 +244,9 @@ example : ¬(p ∧ ¬p) :=
 example : p ∧ ¬q → ¬(p → q) :=
   (λh: p ∧ ¬q => λh₂: p → q => h.right (h₂ h.left))
 
-example : ¬p → (p → q) := sorry
+example : ¬p → (p → q) :=
+  (λhnp => λhp => absurd hp hnp)
+
 example : (¬p ∨ q) → (p → q) := sorry
 example : p ∨ False ↔ p := sorry
 example : p ∧ False ↔ False := sorry
