@@ -279,7 +279,10 @@ example : ¬(p → q) → p ∧ ¬q :=
       (λhp => ⟨hp, λhq => h (λ_ => hq)⟩)
       (λhnp => False.elim (h (λhp => absurd hp hnp))))
 
-example : (p → q) → (¬p ∨ q) := sorry
+open Classical in
+example : (p → q) → (¬p ∨ q) :=
+  (λhptq => Or.elim (em p) (λhp => Or.inr (hptq hp)) (λhnp => Or.inl hnp))
+
 example : (¬q → ¬p) → (p → q) := sorry
 example : p ∨ ¬p := sorry
 example : (((p → q) → p) → p) := sorry
