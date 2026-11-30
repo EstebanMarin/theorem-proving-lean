@@ -247,11 +247,12 @@ example : p ∧ ¬q → ¬(p → q) :=
 example : ¬p → (p → q) :=
   (λhnp => λhp => absurd hp hnp)
 
-example : (¬p ∨ q) → (p → q) := 
-  (λh: ¬p ∨ q => _)
+example : (¬p ∨ q) → (p → q) :=
+  (λhnpq: ¬p ∨ q => Or.elim hnpq (λhnp => λhp => absurd hnp hp) (λhq => λ_ => hq))
 
+example : p ∨ False ↔ p :=
+  Iff.intro (λh => Or.elim h (λh₁ => h₁) (λh₂ => False.elim h₂)) (λh₃ => Or.inl h₃)
 
-example : p ∨ False ↔ p := sorry
 example : p ∧ False ↔ False := sorry
 example : (p → q) → (¬q → ¬p) := sorry
 
