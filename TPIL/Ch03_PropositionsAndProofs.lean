@@ -253,8 +253,11 @@ example : (¬p ∨ q) → (p → q) :=
 example : p ∨ False ↔ p :=
   Iff.intro (λh => Or.elim h (λh₁ => h₁) (λh₂ => False.elim h₂)) (λh₃ => Or.inl h₃)
 
-example : p ∧ False ↔ False := sorry
-example : (p → q) → (¬q → ¬p) := sorry
+example : p ∧ False ↔ False :=
+  Iff.intro (λh => h.right) (λh => False.elim h)
+
+example : (p → q) → (¬q → ¬p) :=
+  (λh => λhnq => λhp => hnq (h hp))
 
 -- proving using classical
 
