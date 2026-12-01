@@ -14,7 +14,8 @@ example (α : Type) (p q : α → Prop) : (∀ x, p x ∧ q x) → ∀ y, p y :=
   (λh: ∀ x, p x ∧ q x => λhα: α => (h hα).left)
 
 example (α : Type) (p q : α → Prop) : (∀ x : α, p x ∧ q x) → ∀ x : α, p x :=
-  sorr
+  (λh => λhα => (h hα).left)
+
 /-! ## Equality -/
 
 example (α : Type) (a b c : α) (hab : a = b) (hcb : c = b) : a = c :=
