@@ -1,0 +1,656 @@
+<title>Quantifier Lab</title>
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column of "benches"; each connective owns a color — ∀ teal (functions), ∃ amber (sealed boxes), = violet (rewriting). */
+:root {
+  --bg: #f2f4f8;
+  --surface: #ffffff;
+  --ink: #17202d;
+  --muted: #586378;
+  --line: #d6dce7;
+  --code-bg: #edf0f6;
+  --forall: #1d6b87;
+  --forall-soft: #e0eff5;
+  --exists: #9c5a08;
+  --exists-soft: #f7ead6;
+  --eq: #6447ad;
+  --eq-soft: #ebe5f8;
+  --ok: #2b7a4b;
+  --ok-soft: #e1f2e8;
+  --bad: #b03838;
+  --bad-soft: #f8e3e3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --surface: #171d27; --ink: #e3e8f0; --muted: #98a3b6; --line: #29313f; --code-bg: #121822;
+    --forall: #62b9d8; --forall-soft: #142d37; --exists: #e6a554; --exists-soft: #37280f;
+    --eq: #ab94ef; --eq-soft: #282140; --ok: #61c48d; --ok-soft: #15301f; --bad: #ee7d7d; --bad-soft: #3a1a1a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --surface: #171d27; --ink: #e3e8f0; --muted: #98a3b6; --line: #29313f; --code-bg: #121822;
+  --forall: #62b9d8; --forall-soft: #142d37; --exists: #e6a554; --exists-soft: #37280f;
+  --eq: #ab94ef; --eq-soft: #282140; --ok: #61c48d; --ok-soft: #15301f; --bad: #ee7d7d; --bad-soft: #3a1a1a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+main { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 3.5rem; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); letter-spacing: -0.02em; }
+h2 { font-size: 1.7rem; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 1rem; }
+section > header { display: flex; flex-direction: column; gap: 0.4rem; }
+code, pre, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+:not(pre) > code { background: var(--code-bg); padding: 0.08em 0.35em; border-radius: 4px; }
+pre.code {
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+  padding: 0.9rem 1rem; margin: 0; overflow-x: auto; line-height: 1.55; font-size: 0.86rem;
+}
+.kw { color: var(--muted); font-weight: 600; }
+.fa { color: var(--forall); font-weight: 600; }
+.ex { color: var(--exists); font-weight: 600; }
+.cm { color: var(--muted); font-style: italic; }
+.c-fa { color: var(--forall); } .c-ex { color: var(--exists); } .c-eq { color: var(--eq); }
+
+/* Hero */
+.hero { padding-top: 3rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.thesis { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+.thesis-card { border-radius: 10px; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.thesis-card .big { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; }
+.thesis-card.fa { background: var(--forall-soft); }
+.thesis-card.fa .big { color: var(--forall); }
+.thesis-card.ex { background: var(--exists-soft); }
+.thesis-card.ex .big { color: var(--exists); }
+.thesis-card.eq { background: var(--eq-soft); }
+.thesis-card.eq .big { color: var(--eq); }
+.thesis-card p { font-size: 0.92rem; color: var(--ink); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+nav.toc a {
+  font-size: 0.85rem; color: var(--ink); text-decoration: none; border: 1px solid var(--line);
+  padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--surface);
+}
+nav.toc a:hover { border-color: var(--muted); }
+
+/* Bench = interactive panel */
+.bench { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; display: flex; flex-direction: column; gap: 1rem; }
+.bench-label { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+button {
+  font: inherit; font-size: 0.9rem; cursor: pointer; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.8rem;
+  transition: border-color .15s, background .15s, transform .1s;
+}
+button:hover { border-color: var(--muted); }
+button:active { transform: translateY(1px); }
+button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--forall); outline-offset: 2px; }
+button.num { font-family: var(--font-mono); min-width: 2.6rem; }
+button.sel-fa { background: var(--forall-soft); border-color: var(--forall); color: var(--forall); font-weight: 600; }
+button.sel-ex { background: var(--exists-soft); border-color: var(--exists); color: var(--exists); font-weight: 600; }
+button.sel-eq { background: var(--eq-soft); border-color: var(--eq); color: var(--eq); font-weight: 600; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button:disabled { opacity: 0.45; cursor: default; }
+select { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.6rem; max-width: 100%; }
+
+.ctx {
+  font-family: var(--font-mono); font-size: 0.92rem; background: var(--code-bg);
+  border-radius: 8px; padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.2rem; overflow-x: auto;
+}
+.ctx .goal { border-top: 1px solid var(--line); margin-top: 0.3rem; padding-top: 0.3rem; }
+.out { font-family: var(--font-mono); font-size: 1rem; padding: 0.8rem 1rem; border-radius: 8px; border: 1px dashed var(--line); min-height: 3rem; overflow-x: auto; }
+.out.ok { border: 1px solid var(--ok); background: var(--ok-soft); }
+.out.bad { border: 1px solid var(--bad); background: var(--bad-soft); }
+.note { font-size: 0.92rem; color: var(--muted); }
+.flash { animation: flash 0.7s ease-out; border-radius: 3px; }
+@keyframes flash { from { background: var(--forall-soft); outline: 2px solid var(--forall); } to { background: transparent; outline: 2px solid transparent; } }
+.swap { display: inline-block; animation: swap 0.6s ease-out; color: var(--eq); font-weight: 600; }
+@keyframes swap { 0% { transform: translateY(-0.6em); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+/* ∃ box */
+.boxstage { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: stretch; }
+.sealbox {
+  border: 2px solid var(--exists); border-radius: 10px; padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem;
+  background: var(--exists-soft); min-width: 0; transition: background .3s;
+}
+.sealbox .lid { font-family: var(--font-mono); font-weight: 600; color: var(--exists); overflow-x: auto; }
+.sealbox .inside { font-family: var(--font-mono); font-size: 0.92rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.hidden-w { display: inline-block; min-width: 1.4em; text-align: center; border-radius: 4px; background: var(--exists); color: var(--surface); transition: filter .4s; }
+.sealed .hidden-w { filter: blur(5px); }
+.steps-badge { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+
+/* calc */
+.calc { font-family: var(--font-mono); font-size: 0.9rem; display: flex; flex-direction: column; gap: 0.15rem; overflow-x: auto; background: var(--code-bg); border-radius: 8px; padding: 0.8rem 0.6rem; }
+.calc-line { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; padding: 0.2rem 0.5rem; border-radius: 6px; min-width: 30rem; transition: background .2s, opacity .2s; }
+.calc-line.future { opacity: 0.35; }
+.calc-line.current { background: var(--eq-soft); outline: 1px solid var(--eq); }
+.calc-line .just { color: var(--muted); }
+.chain { font-family: var(--font-mono); font-size: 1rem; }
+.chain b { color: var(--eq); }
+
+/* quiz */
+.quiz-q { display: flex; flex-direction: column; gap: 0.75rem; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.5rem; }
+.opts button { font-family: var(--font-mono); font-size: 0.85rem; text-align: left; white-space: normal; padding: 0.6rem 0.8rem; min-width: 0; }
+.opts button.right { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.opts button.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.score { font-family: var(--font-mono); font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* cheat sheet */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+.two > * { min-width: 0; }
+footer { font-size: 0.85rem; color: var(--muted); }
+footer a { color: var(--forall); }
+@media (prefers-reduced-motion: reduce) { .flash, .swap { animation: none; } * { transition: none !important; } }
+</style>
+
+<main>
+  <div class="hero">
+    <div class="eyebrow">Theorem Proving in Lean 4 · Chapter 4</div>
+    <h1>Quantifiers and Equality</h1>
+    <p>Chapter 3 gave you <code>→ ∧ ∨ ¬</code>. Chapter 4 adds three things, and each one is a familiar idea with a twist. Every interactive bench below uses code that compiles in Lean 4.35.</p>
+    <div class="thesis">
+      <div class="thesis-card fa">
+        <span class="eyebrow">for all</span>
+        <span class="big">∀ is a function</span>
+        <p>Like <code>→</code>, except the output type mentions the input. Give it any <code>x</code>, it hands back a proof about that <code>x</code>.</p>
+      </div>
+      <div class="thesis-card ex">
+        <span class="eyebrow">exists</span>
+        <span class="big">∃ is a sealed pair</span>
+        <p>A witness plus a proof about it. Like <code>∨</code>, you can only use it by opening it, and you never learn which witness was packed.</p>
+      </div>
+      <div class="thesis-card eq">
+        <span class="eyebrow">equality</span>
+        <span class="big">= lets you swap</span>
+        <p>A proof of <code>a = b</code> lets you replace <code>a</code> with <code>b</code> anywhere. <code>calc</code> chains many swaps in readable steps.</p>
+      </div>
+    </div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#forall">∀ machine</a>
+      <a href="#exists">∃ box</a>
+      <a href="#equality">= toolkit</a>
+      <a href="#calc">calc stepper</a>
+      <a href="#language">Proof language</a>
+      <a href="#quiz">Which move?</a>
+      <a href="#cheat">Cheat sheet</a>
+    </nav>
+  </div>
+
+  <!-- ∀ -->
+  <section id="forall">
+    <header>
+      <div class="eyebrow">4.1 The universal quantifier</div>
+      <h2><span class="c-fa">∀</span> works exactly like <code>→</code></h2>
+    </header>
+    <p>A proof of <code>∀ n : Nat, P n</code> is a function. Feed it a number, get a proof about that number. That is the <strong>elimination</strong> rule: use a ∀ by applying it. Pick a statement, then pick a number.</p>
+
+    <div class="bench" aria-live="polite">
+      <div class="bench-label">Bench 1 · use a ∀ (apply it)</div>
+      <div class="row">
+        <label for="fa-stmt" class="note">Statement</label>
+        <select id="fa-stmt">
+          <option value="0">Nat.add_zero : ∀ n, n + 0 = n</option>
+          <option value="1">Nat.zero_add : ∀ n, 0 + n = n</option>
+          <option value="2">Nat.le_refl : ∀ n, n ≤ n</option>
+        </select>
+      </div>
+      <div class="ctx"><span id="fa-hyp"></span></div>
+      <div class="row" id="fa-nums" role="group" aria-label="Pick a number"></div>
+      <div class="out" id="fa-out"><span class="note">Pick a number to apply the function to it.</span></div>
+      <p class="note">The <code>n</code> in the type gets replaced by the number you passed. With <code>→</code> the output type never changed; with <code>∀</code> it depends on the input. That is why Lean calls it a <em>dependent</em> function.</p>
+    </div>
+
+    <p>To <strong>prove</strong> a ∀, write a λ, the same as for <code>→</code>. The body has to work for <em>any</em> <code>y</code>: you get a name, never a specific value.</p>
+    <pre class="code">example (α : Type) (p q : α → Prop) : (∀ x : α, p x ∧ q x) → ∀ y : α, p y :=
+  fun h : ∀ x : α, p x ∧ q x =>     -- use the → : λ for the hypothesis
+  fun y : α =>                       -- prove the ∀ : λ for an arbitrary y
+  show p y from (h y).left           -- use h: apply it to y, then take .left</pre>
+    <div class="two">
+      <div class="bench">
+        <div class="bench-label">Why the body can't peek</div>
+        <p class="note">Inside <code>fun y =&gt; …</code>, <code>y</code> is a variable. You can't write "if y is 3 then …" to dodge the work, because the same proof has to cover every value at once. That is what makes it a proof <em>for all</em>.</p>
+      </div>
+      <div class="bench">
+        <div class="bench-label">→ is a special case</div>
+        <p class="note"><code>p → q</code> is literally <code>∀ _ : p, q</code>: a ∀ whose body doesn't mention the bound variable. Everything you learned about λ and application in Chapter 3 carries over unchanged.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ∃ -->
+  <section id="exists">
+    <header>
+      <div class="eyebrow">4.4 The existential quantifier</div>
+      <h2><span class="c-ex">∃</span> is a witness sealed in a box</h2>
+    </header>
+    <p>To <strong>prove</strong> <code>∃ x, P x</code> you supply a specific <strong>witness</strong> and a proof that it works: <code>⟨w, proof⟩</code>. It is the same "pick" feeling as choosing a side of <code>∨</code>, except you pick a value. Pick a wrong one and the proof fails.</p>
+
+    <div class="bench" aria-live="polite">
+      <div class="bench-label">Bench 2 · prove a ∃ (pick a witness)</div>
+      <div class="row">
+        <label for="ex-stmt" class="note">Goal</label>
+        <select id="ex-stmt">
+          <option value="0">∃ x : Nat, x * x = 9</option>
+          <option value="1">∃ x : Nat, x + 2 = 7</option>
+          <option value="2">∃ x : Nat, x &gt; 3</option>
+        </select>
+      </div>
+      <div class="row" id="ex-nums" role="group" aria-label="Pick a witness"></div>
+      <div class="out" id="ex-out"><span class="note">Pick a witness.</span></div>
+
+      <div class="boxstage">
+        <div class="sealbox" id="ex-box">
+          <div class="steps-badge">what you built</div>
+          <div class="lid" id="ex-lid">∃ x : Nat, x * x = 9</div>
+          <div class="inside" id="ex-inside"><span class="note">Empty until you pick a working witness.</span></div>
+        </div>
+        <div class="sealbox sealed" id="ex-use">
+          <div class="steps-badge">what someone using it sees</div>
+          <div class="lid" id="ex-use-lid">h : ∃ x : Nat, x * x = 9</div>
+          <div class="inside" id="ex-use-inside"><span class="note">Seal your box to hand it over.</span></div>
+          <div class="row"><button id="ex-open" disabled>Open with match</button></div>
+        </div>
+      </div>
+      <p class="note">Once sealed, the witness is hidden. Opening the box gives you <code>w</code> and a proof <code>hw</code> about <code>w</code>, but never the actual number. Your proof must work no matter which witness was packed, just as each <code>Or.elim</code> case had to work without knowing the side.</p>
+    </div>
+
+    <p>To <strong>use</strong> a ∃, open it. The book shows <code>Exists.elim</code>; <code>match</code> does the same job and reads better:</p>
+    <div class="two">
+      <pre class="code">example (h : ∃ x, p x ∧ q x) : ∃ x, q x ∧ p x :=
+  Exists.elim h (fun w =&gt; fun hw : p w ∧ q w =&gt;
+    show ∃ x, q x ∧ p x from ⟨w, hw.right, hw.left⟩)</pre>
+      <pre class="code">example (h : ∃ x, p x ∧ q x) : ∃ x, q x ∧ p x :=
+  match h with
+  | ⟨w, hw⟩ =&gt; ⟨w, hw.right, hw.left⟩</pre>
+    </div>
+    <p class="note">Note the shape: open the box (<code>w</code>, <code>hw</code>), then build a new box with the <em>same</em> witness <code>w</code>. You can repack a witness you can't see.</p>
+  </section>
+
+  <!-- = -->
+  <section id="equality">
+    <header>
+      <div class="eyebrow">4.2 Equality</div>
+      <h2><span class="c-eq">=</span> is a permission to swap</h2>
+    </header>
+    <p><code>a = b</code> is a proposition, so a proof of it is a value you pass around. Its intro rule is <code>rfl</code> (things equal themselves, including after computing: <code>2 + 3 = 5 := rfl</code>). Everything else is a way to use an equality. Pick a tool to see what it does with the facts you hold.</p>
+
+    <div class="bench" aria-live="polite">
+      <div class="bench-label">Bench 3 · the equality toolkit</div>
+      <div class="ctx">
+        <span>h  : a = b</span>
+        <span>hb : b = c</span>
+        <span>hp : p a</span>
+        <span>hf : f = g</span>
+      </div>
+      <div class="row" id="eq-tools" role="group" aria-label="Pick a tool"></div>
+      <div class="out" id="eq-out"><span class="note">Pick a tool.</span></div>
+      <p class="note" id="eq-note">&nbsp;</p>
+    </div>
+    <p class="note"><code>▸</code> (type <code>\t</code>) is the one you'll use most. It figures out where to swap by itself, and tries both directions of the equation.</p>
+  </section>
+
+  <!-- calc -->
+  <section id="calc">
+    <header>
+      <div class="eyebrow">4.3 Calculational proofs</div>
+      <h2><code>calc</code>: a chain of swaps you can read</h2>
+    </header>
+    <p>Chaining <code>Eq.trans</code> by hand gets unreadable fast. <code>calc</code> writes the chain the way you would on paper. Each line states the next expression and proves one step. The <code>_</code> means "the expression from the line above".</p>
+
+    <div class="bench" aria-live="polite">
+      <div class="bench-label">Bench 4 · step through theorem T</div>
+      <div class="ctx">
+        <span>h1 : a = b</span>
+        <span>h2 : b = c + 1</span>
+        <span>h3 : c = d</span>
+        <span>h4 : e = 1 + d</span>
+        <span class="goal">⊢ a = e</span>
+      </div>
+      <div class="calc" id="calc-lines"></div>
+      <div class="row">
+        <button id="calc-prev">Previous step</button>
+        <button id="calc-next" class="primary">Next step</button>
+        <span class="score" id="calc-count"></span>
+      </div>
+      <div class="out"><div class="chain" id="calc-chain"></div></div>
+      <p class="note" id="calc-note"></p>
+    </div>
+    <p class="note">Steps can mix relations, for example <code>=</code> then <code>&lt;</code> then <code>≤</code>, and <code>calc</code> combines them into the strongest result. You can also prove a step with a tactic, like <code>:= by rw [h1]</code>, which Chapter 5 covers.</p>
+  </section>
+
+  <!-- 4.5 -->
+  <section id="language">
+    <header>
+      <div class="eyebrow">4.5 More on the proof language</div>
+      <h2>Small conveniences</h2>
+    </header>
+    <div class="two">
+      <div class="bench">
+        <div class="bench-label"><code>have</code> without a name, and ‹ ›</div>
+        <pre class="code">example (h : p ∧ q) : q ∧ p :=
+  have : p := h.left
+  have : q := h.right
+  ⟨‹q›, ‹p›⟩   -- ‹q› means "the fact of type q"</pre>
+        <p class="note">An unnamed <code>have</code> is called <code>this</code>. French quotes (<code>\f&lt;</code> and <code>\f&gt;</code>) find a hypothesis by its type instead of its name.</p>
+      </div>
+      <div class="bench">
+        <div class="bench-label">open a ∃ with <code>let</code></div>
+        <pre class="code">example (h : ∃ x, p x) : ∃ y, p y :=
+  let ⟨w, hw⟩ := h
+  ⟨w, hw⟩</pre>
+        <p class="note">Pattern matching in <code>let</code> (or <code>fun ⟨w, hw⟩ =&gt; …</code>) is a third way to open the box, besides <code>Exists.elim</code> and <code>match</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- quiz -->
+  <section id="quiz">
+    <header>
+      <div class="eyebrow">Practice</div>
+      <h2>Which move?</h2>
+    </header>
+    <p>Read the context the way Lean shows it in the goal window, then pick the term that closes the goal. Ask yourself the Chapter 3 question first: is the thing I'm looking at a goal (prove it) or a hypothesis (use it)?</p>
+    <div class="bench" aria-live="polite">
+      <div class="row" style="justify-content: space-between;">
+        <div class="bench-label" id="quiz-n">Question 1</div>
+        <div class="score" id="quiz-score">0 correct</div>
+      </div>
+      <div class="quiz-q">
+        <div class="ctx" id="quiz-ctx"></div>
+        <div class="opts" id="quiz-opts"></div>
+        <p class="note" id="quiz-expl">&nbsp;</p>
+        <div class="row"><button id="quiz-next" class="primary" disabled>Next question</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- cheat -->
+  <section id="cheat">
+    <header>
+      <div class="eyebrow">Reference</div>
+      <h2>Cheat sheet</h2>
+    </header>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Connective</th><th>Prove it (it's the goal)</th><th>Use it (you hold <code>h</code>)</th><th>Chapter 3 cousin</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code class="c-fa">∀ x, p x</code></td>
+            <td><code>fun x =&gt; …</code></td>
+            <td><code>h t : p t</code></td>
+            <td><code>→</code> (a ∀ whose body ignores x)</td>
+          </tr>
+          <tr>
+            <td><code class="c-ex">∃ x, p x</code></td>
+            <td><code>⟨w, hw⟩</code><br><code>Exists.intro w hw</code></td>
+            <td><code>match h with | ⟨w, hw⟩ =&gt; …</code><br><code>Exists.elim h (fun w hw =&gt; …)</code><br><code>let ⟨w, hw⟩ := h</code></td>
+            <td>build like <code>∧</code>, use like <code>∨</code></td>
+          </tr>
+          <tr>
+            <td><code class="c-eq">a = b</code></td>
+            <td><code>rfl</code>, <code>Eq.refl a</code></td>
+            <td><code>h ▸ e</code>, <code>h.symm</code>, <code>h.trans h'</code>, <code>congrArg f h</code>, <code>calc</code></td>
+            <td>none (it's new)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Built for <code>TPIL/Ch04_QuantifiersAndEquality.lean</code>. Source chapter:
+    <a href="https://lean-lang.org/theorem_proving_in_lean4/Quantifiers-and-Equality/">Theorem Proving in Lean 4, Quantifiers and Equality</a>.
+  </footer>
+</main>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  // --- tiny highlighter for <pre class="code"> ---
+  const KW = /\b(fun|show|from|have|calc|match|with|example|theorem|let|by|Type|Prop)\b/g;
+  function hlLine(line) {
+    let code = line, comment = "";
+    const i = line.indexOf("--");
+    if (i >= 0) { code = line.slice(0, i); comment = line.slice(i); }
+    let h = esc(code).replace(KW, '<span class="kw">$1</span>')
+      .replace(/∀/g, '<span class="fa">∀</span>').replace(/∃/g, '<span class="ex">∃</span>');
+    if (comment) h += '<span class="cm">' + esc(comment) + "</span>";
+    return h;
+  }
+  document.querySelectorAll("pre.code").forEach((pre) => {
+    pre.innerHTML = pre.textContent.split("\n").map(hlLine).join("\n");
+  });
+
+  // --- Bench 1: ∀ machine ---
+  const faStmts = [
+    { name: "Nat.add_zero", body: (n) => `${n} + 0 = ${n}` },
+    { name: "Nat.zero_add", body: (n) => `0 + ${n} = ${n}` },
+    { name: "Nat.le_refl", body: (n) => `${n} ≤ ${n}` },
+  ];
+  let faPick = null;
+  function renderFa() {
+    const s = faStmts[+$("fa-stmt").value];
+    $("fa-hyp").innerHTML = `${s.name} : <span class="c-fa">∀</span> n : Nat, ${esc(s.body("n"))}`;
+    if (faPick === null) return;
+    const v = `<span class="flash">${faPick}</span>`;
+    $("fa-out").innerHTML = `${s.name} ${v} : ${s.body(v)}`;
+    $("fa-out").className = "out ok";
+  }
+  const faNums = $("fa-nums");
+  [0, 1, 2, 3, 7, 42, 1000].forEach((n) => {
+    const b = document.createElement("button");
+    b.className = "num"; b.textContent = n; b.id = "fa-n-" + n;
+    b.addEventListener("click", () => {
+      faPick = n;
+      faNums.querySelectorAll("button").forEach((x) => x.classList.remove("sel-fa"));
+      b.classList.add("sel-fa");
+      renderFa();
+    });
+    faNums.appendChild(b);
+  });
+  $("fa-stmt").addEventListener("change", renderFa);
+  renderFa();
+
+  // --- Bench 2: ∃ box ---
+  const exStmts = [
+    { goal: "∃ x : Nat, x * x = 9", body: (x) => `${x} * ${x} = 9`, ok: (x) => x * x === 9, val: (x) => `${x} * ${x} = ${x * x}`, proof: "rfl" },
+    { goal: "∃ x : Nat, x + 2 = 7", body: (x) => `${x} + 2 = 7`, ok: (x) => x + 2 === 7, val: (x) => `${x} + 2 = ${x + 2}`, proof: "rfl" },
+    { goal: "∃ x : Nat, x > 3", body: (x) => `${x} > 3`, ok: (x) => x > 3, val: (x) => `${x} is not greater than 3`, proof: "by decide" },
+  ];
+  let exPick = null, exSealed = false;
+  function exReset() {
+    exPick = null; exSealed = false;
+    const s = exStmts[+$("ex-stmt").value];
+    $("ex-lid").textContent = s.goal;
+    $("ex-use-lid").textContent = "h : " + s.goal;
+    $("ex-inside").innerHTML = '<span class="note">Empty until you pick a working witness.</span>';
+    $("ex-use-inside").innerHTML = '<span class="note">Seal your box to hand it over.</span>';
+    $("ex-out").className = "out"; $("ex-out").innerHTML = '<span class="note">Pick a witness.</span>';
+    $("ex-open").disabled = true;
+    $("ex-use").classList.add("sealed");
+    $("ex-nums").querySelectorAll("button").forEach((x) => x.classList.remove("sel-ex"));
+  }
+  function exChoose(x, btn) {
+    const s = exStmts[+$("ex-stmt").value];
+    exPick = x;
+    $("ex-nums").querySelectorAll("button").forEach((b) => b.classList.remove("sel-ex"));
+    btn.classList.add("sel-ex");
+    if (s.ok(x)) {
+      $("ex-out").className = "out ok";
+      $("ex-out").innerHTML = `⟨${x}, ${s.proof}⟩ : ${esc(s.goal)} &nbsp;✓ <span class="note">(${s.proof} proves ${esc(s.body(x))})</span>`;
+      $("ex-inside").innerHTML = `<span>witness: <span class="hidden-w">${x}</span></span><span>proof: ${esc(s.body(x))}</span>`;
+      $("ex-use-inside").innerHTML = '<div class="row"><button id="ex-seal">Seal and hand it over</button></div>';
+      $("ex-seal").addEventListener("click", exSeal);
+    } else {
+      $("ex-out").className = "out bad";
+      $("ex-out").innerHTML = `⟨${x}, ${s.proof}⟩ fails: ${esc(s.val(x))}. <span class="note">Wrong witness, so no proof of ${esc(s.body(x))} exists.</span>`;
+      $("ex-inside").innerHTML = '<span class="note">Empty until you pick a working witness.</span>';
+      $("ex-use-inside").innerHTML = '<span class="note">Seal your box to hand it over.</span>';
+      $("ex-open").disabled = true;
+    }
+  }
+  function exSeal() {
+    exSealed = true;
+    $("ex-use").classList.add("sealed");
+    $("ex-use-inside").innerHTML = `<span>witness: <span class="hidden-w">${exPick}</span></span><span class="note">Sealed. The value is hidden.</span>`;
+    $("ex-open").disabled = false;
+  }
+  $("ex-open").addEventListener("click", () => {
+    if (!exSealed) return;
+    const s = exStmts[+$("ex-stmt").value];
+    $("ex-use-inside").innerHTML =
+      `<span>match h with | ⟨w, hw⟩ =&gt; …</span><span>w  : Nat</span><span>hw : ${esc(s.body("w"))}</span>` +
+      `<span class="note">You get a name <code>w</code>, not the number ${exPick}.</span>`;
+    $("ex-open").disabled = true;
+  });
+  const exNums = $("ex-nums");
+  [0, 1, 2, 3, 4, 5, 6, 7].forEach((x) => {
+    const b = document.createElement("button");
+    b.className = "num"; b.textContent = x; b.id = "ex-n-" + x;
+    b.addEventListener("click", () => exChoose(x, b));
+    exNums.appendChild(b);
+  });
+  $("ex-stmt").addEventListener("change", exReset);
+  exReset();
+
+  // --- Bench 3: equality toolkit ---
+  const sw = (t) => `<span class="swap">${t}</span>`;
+  const eqTools = [
+    { label: "rfl", out: () => `rfl : a = a`, note: "The only way to build an equality from nothing: a thing equals itself. It also works after computing, so 2 + 3 = 5 := rfl." },
+    { label: "h.symm", out: () => `h.symm : ${sw("b")} = ${sw("a")}`, note: "Eq.symm flips an equation around." },
+    { label: "h.trans hb", out: () => `h.trans hb : a = ${sw("c")}`, note: "Eq.trans glues a = b and b = c into a = c. The middle term has to match." },
+    { label: "h ▸ hp", out: () => `h ▸ hp : p ${sw("b")}`, note: "Substitution: hp says p holds of a, and a = b, so it holds of b. Lean finds the a to replace." },
+    { label: "congrArg f h", out: () => `congrArg f h : f a = f ${sw("b")}`, note: "Equal inputs give equal outputs. Apply the same function to both sides." },
+    { label: "congrFun hf a", out: () => `congrFun hf a : f a = ${sw("g")} a`, note: "Equal functions give equal results on the same input." },
+  ];
+  const eqToolsEl = $("eq-tools");
+  eqTools.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.className = "mono"; b.textContent = t.label; b.id = "eq-t-" + i;
+    b.addEventListener("click", () => {
+      eqToolsEl.querySelectorAll("button").forEach((x) => x.classList.remove("sel-eq"));
+      b.classList.add("sel-eq");
+      $("eq-out").innerHTML = t.out(); $("eq-out").className = "out ok";
+      $("eq-note").textContent = t.note;
+    });
+    eqToolsEl.appendChild(b);
+  });
+
+  // --- Bench 4: calc stepper ---
+  const calcLines = [
+    { lhs: "calc a", rel: "= b", just: ":= h1", res: "b", note: "Start: rewrite a to b using h1 : a = b." },
+    { lhs: "_", rel: "= c + 1", just: ":= h2", res: "c + 1", note: "The _ stands for b. h2 : b = c + 1 is exactly this step." },
+    { lhs: "_", rel: "= d + 1", just: ":= congrArg Nat.succ h3", res: "d + 1", note: "h3 says c = d. c + 1 is Nat.succ c, so congrArg applies succ to both sides of h3." },
+    { lhs: "_", rel: "= 1 + d", just: ":= Nat.add_comm d 1", res: "1 + d", note: "A library ∀ fact, applied to d and 1: Nat.add_comm d 1 : d + 1 = 1 + d." },
+    { lhs: "_", rel: "= e", just: ":= Eq.symm h4", res: "e", note: "h4 says e = 1 + d, the wrong way round, so flip it with Eq.symm. Chain complete: a = e." },
+  ];
+  let calcStep = 0;
+  const calcEl = $("calc-lines");
+  calcLines.forEach((l, i) => {
+    const d = document.createElement("div");
+    d.className = "calc-line"; d.id = "calc-l-" + i;
+    d.innerHTML = `<span>${l.lhs} ${l.rel}</span><span class="just">${l.just}</span>`;
+    calcEl.appendChild(d);
+  });
+  function renderCalc() {
+    calcLines.forEach((l, i) => {
+      const d = $("calc-l-" + i);
+      d.className = "calc-line" + (i === calcStep ? " current" : i > calcStep ? " future" : "");
+    });
+    $("calc-chain").innerHTML = `Proved so far: a = <b>${calcLines[calcStep].res}</b>`;
+    $("calc-note").textContent = calcLines[calcStep].note;
+    $("calc-count").textContent = `step ${calcStep + 1} of ${calcLines.length}`;
+    $("calc-prev").disabled = calcStep === 0;
+    $("calc-next").disabled = calcStep === calcLines.length - 1;
+  }
+  $("calc-prev").addEventListener("click", () => { if (calcStep > 0) { calcStep--; renderCalc(); } });
+  $("calc-next").addEventListener("click", () => { if (calcStep < calcLines.length - 1) { calcStep++; renderCalc(); } });
+  renderCalc();
+
+  // --- Quiz ---
+  const quiz = [
+    { ctx: ["⊢ ∀ n : Nat, n + 0 = n"], opts: ["fun n => _", "h n", "⟨n, _⟩", "rfl"], a: 0,
+      expl: "The goal is a ∀, which is a function type. Prove it the way you prove →: with a λ. Then the goal becomes n + 0 = n for an arbitrary n." },
+    { ctx: ["h : ∀ x, p x", "⊢ p 5"], opts: ["h 5", "fun x => h x", "⟨5, h⟩", "h.left"], a: 0,
+      expl: "You hold a ∀, so use it by applying it. h 5 : p 5. (fun x => h x has type ∀ x, p x, which is not the goal.)" },
+    { ctx: ["⊢ ∃ x : Nat, x + 2 = 7"], opts: ["⟨5, rfl⟩", "⟨7, rfl⟩", "fun x => rfl", "Exists.elim rfl"], a: 0,
+      expl: "Prove a ∃ by picking a witness that works. 5 + 2 = 7 holds by computation, so rfl proves it. With 7 you'd need 7 + 2 = 7, which is false." },
+    { ctx: ["h : ∃ x, p x ∧ q x", "⊢ ∃ x, q x ∧ p x"], opts: ["match h with | ⟨w, hw⟩ => ⟨w, hw.right, hw.left⟩", "⟨h.right, h.left⟩", "h 0", "⟨0, h⟩"], a: 0,
+      expl: "h is a sealed box, not a pair you can take apart with .left. Open it with match to get w and hw, then repack w with the halves swapped." },
+    { ctx: ["h  : a = b", "hp : p a", "⊢ p b"], opts: ["h ▸ hp", "congrArg p h", "h hp", "rfl"], a: 0,
+      expl: "Substitution: swap a for b inside hp. congrArg p h would give p a = p b, an equation between propositions, not a proof of p b." },
+    { ctx: ["h : a = b", "⊢ f a = f b"], opts: ["congrArg f h", "congrFun f h", "f h", "h.symm"], a: 0,
+      expl: "Apply the same function to both sides: congrArg. congrFun is for equal functions (f = g), and f h feeds a proof into f, which expects a number." },
+    { ctx: ["⊢ 2 + 3 = 5"], opts: ["rfl", "⟨2, 3⟩", "fun x => 5", "congrArg 5"], a: 0,
+      expl: "Both sides compute to the same number, so rfl closes it." },
+    { ctx: ["h : a = b", "⊢ b = a"], opts: ["h.symm", "h", "rfl", "h.trans h"], a: 0,
+      expl: "Same equation, other direction: Eq.symm. Plain h has type a = b, and rfl only proves x = x." },
+    { ctx: ["hab : a = b", "hbc : b = c", "⊢ a = c"], opts: ["hab.trans hbc", "hbc.trans hab", "rfl", "congrArg hab hbc"], a: 0,
+      expl: "Glue the chain in order: a = b then b = c. hbc.trans hab fails because the middle terms don't line up (c vs a). Longer chains read better as calc." },
+  ];
+  // shuffle each question's options once, deterministically per load
+  quiz.forEach((q) => {
+    const order = q.opts.map((_, i) => i).sort(() => Math.random() - 0.5);
+    q.opts = order.map((i) => q.opts[i]);
+    q.a = order.indexOf(q.a);
+  });
+  let qi = 0, score = 0, answered = false;
+  function renderQuiz() {
+    const q = quiz[qi];
+    answered = false;
+    $("quiz-n").textContent = `Question ${qi + 1} of ${quiz.length}`;
+    $("quiz-ctx").innerHTML = q.ctx.map((c) => `<span class="${c.startsWith("⊢") ? "goal" : ""}">${esc(c)}</span>`).join("");
+    const opts = $("quiz-opts"); opts.innerHTML = "";
+    q.opts.forEach((o, i) => {
+      const b = document.createElement("button");
+      b.textContent = o; b.id = `quiz-o-${qi}-${i}`;
+      b.addEventListener("click", () => {
+        if (answered) return;
+        answered = true;
+        if (i === q.a) { score++; b.classList.add("right"); }
+        else { b.classList.add("wrong"); opts.children[q.a].classList.add("right"); }
+        $("quiz-expl").textContent = (i === q.a ? "Correct. " : "Not quite. ") + q.expl;
+        $("quiz-score").textContent = `${score} correct`;
+        $("quiz-next").disabled = false;
+        $("quiz-next").textContent = qi === quiz.length - 1 ? "Start over" : "Next question";
+      });
+      opts.appendChild(b);
+    });
+    $("quiz-expl").innerHTML = "&nbsp;";
+    $("quiz-next").disabled = true;
+  }
+  $("quiz-next").addEventListener("click", () => {
+    if (qi === quiz.length - 1) { qi = 0; score = 0; $("quiz-score").textContent = "0 correct"; }
+    else qi++;
+    renderQuiz();
+  });
+  renderQuiz();
+})();
+</script>
