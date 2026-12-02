@@ -30,12 +30,7 @@ example : 2 + 3 = 5 := rfl
 
 theorem calc_example (a b c d e : Nat)
     (h1 : a = b) (h2 : b = c + 1) (h3 : c = d) (h4 : e = 1 + d)
-    : a = e := calc
-  a = b := h1
-  _ = c + 1 := h2
-  _ = d + 1 := congrArg Nat.succ h3
-  _ = 1 + d := Nat.add_comm d 1
-  _ = e := h4.symm
+    : a = e := by rw [h1, h2, h3, Nat.add_comm, 
 
 example (x y : Nat) : (x + y) * (x + y) = x * x + y * x + x * y + y * y := calc
   (x + y) * (x + y) = (x + y) * x + (x + y) * y := Nat.mul_add _ _ _
@@ -45,7 +40,7 @@ example (x y : Nat) : (x + y) * (x + y) = x * x + y * x + x * y + y * y := calc
 
 /-! ## The existential quantifier -/
 
-example : ∃ x : Nat, x > 0 := ⟨1, Nat.zero_lt_one⟩
+example : ∃ x : Nat, x > 0 := ⟨1: Nat, Nat.zero_lt_one⟩
 
 def IsEven (n : Nat) : Prop := ∃ m, n = m + m
 
