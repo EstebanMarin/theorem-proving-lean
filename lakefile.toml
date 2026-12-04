@@ -9,3 +9,8 @@ name = "TPIL"
 name = "leanfmt"
 scope = "duckki"
 rev = "v0.4.7"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
