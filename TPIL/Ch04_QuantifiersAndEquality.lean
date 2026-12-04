@@ -30,7 +30,7 @@ example : 2 + 3 = 5 := rfl
 
 theorem calc_example (a b c d e : Nat)
     (h1 : a = b) (h2 : b = c + 1) (h3 : c = d) (h4 : e = 1 + d)
-    : a = e := by rw [h1, h2, h3, Nat.add_comm, 
+    : a = e := by rw [h1, h2, h3, Nat.add_comm, h4]
 
 example (x y : Nat) : (x + y) * (x + y) = x * x + y * x + x * y + y * y := calc
   (x + y) * (x + y) = (x + y) * x + (x + y) * y := Nat.mul_add _ _ _
@@ -40,17 +40,22 @@ example (x y : Nat) : (x + y) * (x + y) = x * x + y * x + x * y + y * y := calc
 
 /-! ## The existential quantifier -/
 
-example : ∃ x : Nat, x > 0 := ⟨1: Nat, Nat.zero_lt_one⟩
+example : ∃ x : Nat, x > 0 := ⟨(1 : Nat), Nat.zero_lt_one⟩
 
 def IsEven (n : Nat) : Prop := ∃ m, n = m + m
 
-theorem even_add {a b : Nat} (h1 : IsEven a) (h2 : IsEven b) : IsEven (a + b) :=
-  match h1, h2 with
-  | ⟨w1, hw1⟩, ⟨w2, hw2⟩ => ⟨w1 + w2, by rw [hw1, hw2]; omega⟩
+theorem even_add {a b : Nat} (h₁ : IsEven a) (h₂ : IsEven b) : IsEven (a + b) :=
+  match h₁, h₂ with
+  | ⟨w₁, hw₁⟩, ⟨w₂, hw₂⟩ => ⟨w₁ + w₂, by rw [hw₁, hw₂]; omega⟩
+
+-- match h1, h2 with
+--  | ⟨w1, hw1⟩, ⟨w2, hw2⟩ => ⟨w1 + w2, by rw [hw1, hw2]; omega⟩
 
 example (α : Type) (p q : α → Prop) (h : ∃ x, p x ∧ q x) : ∃ x, q x ∧ p x :=
-  let ⟨w, hpw, hqw⟩ := h
-  ⟨w, hqw, hpw⟩
+  sorry
+
+--  let ⟨w, hpw, hqw⟩ := h
+--  ⟨w, hqw, hpw⟩
 
 /-! ## Exercise: the barber paradox -/
 
