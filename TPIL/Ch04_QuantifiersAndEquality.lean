@@ -48,14 +48,9 @@ theorem even_add {a b : Nat} (h₁ : IsEven a) (h₂ : IsEven b) : IsEven (a + b
   match h₁, h₂ with
   | ⟨w₁, hw₁⟩, ⟨w₂, hw₂⟩ => ⟨w₁ + w₂, by rw [hw₁, hw₂]; omega⟩
 
--- match h1, h2 with
---  | ⟨w1, hw1⟩, ⟨w2, hw2⟩ => ⟨w1 + w2, by rw [hw1, hw2]; omega⟩
-
 example (α : Type) (p q : α → Prop) (h : ∃ x, p x ∧ q x) : ∃ x, q x ∧ p x :=
-  sorry
-
---  let ⟨w, hpw, hqw⟩ := h
---  ⟨w, hqw, hpw⟩
+  let ⟨w, hwp, hwq⟩ := h
+  ⟨w, hwp, hwp⟩
 
 /-! ## Exercise: the barber paradox -/
 
@@ -63,7 +58,21 @@ example (men : Type) (barber : men) (shaves : men → men → Prop)
     (h : ∀ x : men, shaves barber x ↔ ¬shaves x x)
     : False :=
   have ⟨f, g⟩ := h barber
-  have hn : ¬shaves barber barber := fun hs => f hs hs
+  have hn : ¬shaves barber barber := λ hs => f hs hs
   hn (g hn)
+
+/- Excercises -/
+
+variable (α : Type) (p q : α → Prop)
+
+example : (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) :=
+  Iff.intro
+    -- forward (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x)
+    (λh => λhα => _)
+    -- backward (∀ x, p x) ∧ (∀ x, q x) ↔  (∀ x, p x ∧ q x)
+    (λh => _)
+
+example : (∀ x, p x → q x) → (∀ x, p x) → (∀ x, q x) := sorry
+example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x := sorry
 
 end Ch04
