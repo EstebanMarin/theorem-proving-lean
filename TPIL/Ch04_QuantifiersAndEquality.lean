@@ -68,7 +68,7 @@ variable (α : Type) (p q : α → Prop)
 example : (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) :=
   Iff.intro
     -- forward (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x)
-    (λh => λhα => _)
+    (λh: ∀x: α, p x ∧ q x => ⟨λx => (h x).left, λx => (h x).right⟩)
     -- backward (∀ x, p x) ∧ (∀ x, q x) ↔  (∀ x, p x ∧ q x)
     (λh => _)
 
