@@ -50,7 +50,7 @@ theorem even_add {a b : Nat} (h₁ : IsEven a) (h₂ : IsEven b) : IsEven (a + b
 
 example (α : Type) (p q : α → Prop) (h : ∃ x, p x ∧ q x) : ∃ x, q x ∧ p x :=
   let ⟨w, hwp, hwq⟩ := h
-  ⟨w, hwp, hwp⟩
+  ⟨w, hwq, hwp⟩
 
 /-! ## Exercise: the barber paradox -/
 
@@ -82,6 +82,10 @@ example : (∀ x, p x → q x) → (∀ x, p x) → (∀ x, q x) :=
   λhpq => λhp => λx => hpq x (hp x)
 
 example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x :=
-  λhpq => λx => Or.elim hpq (λhp => λx => _) (λhq => λx => _)
+  λhpq =>
+    λx =>
+      Or.elim hpq (λhp => Or.inl (hp x)) (λhq => Or.inr (hq x))
+
+example : ∀ x, p x ∨ q x → (∀ x, p x) ∨ (∀ x, q x) := sorry
 
 end Ch04
