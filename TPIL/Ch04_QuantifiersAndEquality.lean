@@ -149,13 +149,18 @@ example : ¬ (∀ (p q : Bool → Prop), (∃ x, p x) ∧ (∃ x, q x) → ∃ x
 
 -- It is often possible to bring a component of a formula outside a universal quantifier, when it does not depend on the quantified variable. Try proving these (one direction of the second of these requires classical logic):
 
-example : α → ((∀ x : α, r) ↔ r) :=
+example : α → ((∀ _ : α, r) ↔ r) :=
   λx => Iff.intro (λh => h x) (λhr => λ_ => hr)
 
 open Classical in
 example : (∀ x, p x ∨ r) ↔ (∀ x, p x) ∨ r :=
-  Iff.intro (λh => Or.elim (em h) (λhpr => _) (λhpr => _)) (λh => _)
+  Iff.intro
+    (λh =>
+      Or.elim (em r) (λhr => Or.inr hr)
+        (λhnr => Or.inl (λx => Or.elim (h x) (λhp => hp) (λhr => absurd hr hnr))))
+    (λh => Or.elim h (λhpx => λhx => Or.inl (hpx hx)) (λhr => λ_ => Or.inr hr))
 
-example : (∀ x, r → p x) ↔ (r → ∀ x, p x) := sorry
+example : (∀ x, r → p x) ↔ (r → ∀ x, p x) :=
+  Iff.intro (λg => λhr => λx => g x hr) (λg => λx => λhr => g hr x)
 
 end Ch04
