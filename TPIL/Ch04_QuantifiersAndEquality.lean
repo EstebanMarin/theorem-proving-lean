@@ -78,7 +78,10 @@ example : (∀ x: α, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) :=
     (λh: (∀ x: α, p x) ∧ (∀ x: α, q x) =>
       λx => ⟨h.left x, h.right x⟩)
 
-example : (∀ x, p x → q x) → (∀ x, p x) → (∀ x, q x) := sorry
-example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x := sorry
+example : (∀ x, p x → q x) → (∀ x, p x) → (∀ x, q x) :=
+  λhpq => λhp => λx => hpq x (hp x)
+
+example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x :=
+  λhpq => λx => Or.elim hpq (λhp => λx => _) (λhq => λx => _)
 
 end Ch04
