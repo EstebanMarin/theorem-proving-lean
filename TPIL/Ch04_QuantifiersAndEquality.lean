@@ -65,12 +65,18 @@ example (men : Type) (barber : men) (shaves : men → men → Prop)
 
 variable (α : Type) (p q : α → Prop)
 
-example : (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) :=
+--example : (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) := sorry
+--example : (∀ x, p x → q x) → (∀ x, p x) → (∀ x, q x) := sorry
+--example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x := sorry
+
+example : (∀ x: α, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x) :=
   Iff.intro
     -- forward (∀ x, p x ∧ q x) ↔ (∀ x, p x) ∧ (∀ x, q x)
-    (λh: ∀x: α, p x ∧ q x => ⟨λx => (h x).left, λx => (h x).right⟩)
+    (λh: (∀x: α, p x ∧ q x) =>
+      ⟨λα => (h α).left, λα => (h α).right⟩)
     -- backward (∀ x, p x) ∧ (∀ x, q x) ↔  (∀ x, p x ∧ q x)
-    (λh => _)
+    (λh: (∀ x: α, p x) ∧ (∀ x: α, q x) =>
+      λx => ⟨h.left x, h.right x⟩)
 
 example : (∀ x, p x → q x) → (∀ x, p x) → (∀ x, q x) := sorry
 example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x := sorry
