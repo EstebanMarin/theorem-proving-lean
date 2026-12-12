@@ -89,18 +89,35 @@ example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x :=
 -- try to demostrate this is not possible
 
 -- (∀ x, p x ∨ q x) → (∀ x, p x) ∨ (∀ x, q x) is false in general.
--- Counterexample on Bool: every Bool is true or false, but not all are true
--- and not all are false.
+-- Counterexample world: Bool, with p = "is true" and q = "is false".
+
+-- Step 1: name the two properties.
+def IsT (b : Bool) : Prop := b = true
+def IsF (b : Bool) : Prop := b = false
+
+-- Step 2: the "if" part holds: every Bool is T or F (check both Bools).
+theorem every_t_or_f : ∀ x : Bool, IsT x ∨ IsF x :=
+  λ x =>
+    match x with
+    | true => Or.inl rfl
+    | false => Or.inr rfl
+
+-- Step 3: the "then" part fails on each side.
+-- If every Bool were T, then false = true, which is impossible.
+theorem not_all_t : ¬ (∀ x : Bool, IsT x) :=
+  λ allT => nomatch allT false
+
+-- If every Bool were F, then true = false, which is impossible.
+theorem not_all_f : ¬ (∀ x : Bool, IsF x) :=
+  λ allF => nomatch allF true
+
+-- Step 4: so neither side of the ∨ holds (pure Chapter 3).
+theorem not_either : ¬ ((∀ x : Bool, IsT x) ∨ (∀ x : Bool, IsF x)) :=
+  λ h => Or.elim h not_all_t not_all_f
+
+-- Step 5: plug IsT/IsF into the claim, satisfy its "if", refute its "then".
 example : ¬ (∀ (p q : Bool → Prop), (∀ x, p x ∨ q x) → (∀ x, p x) ∨ (∀ x, q x)) :=
-  λ h =>
-    have every : ∀ x : Bool, x = true ∨ x = false :=
-      λ x =>
-        match x with
-        | true => Or.inl rfl
-        | false => Or.inr rfl
-    match h (λ x => x = true) (λ x => x = false) every with
-    | Or.inl allTrue => nomatch allTrue false
-    | Or.inr allFalse => nomatch allFalse true
+  λ h => not_either (h IsT IsF every_t_or_f)
 
 -- ∃ distributes over ∧ in one direction only.
 example : (∃ x, p x ∧ q x) → (∃ x, p x) ∧ (∃ x, q x) :=
@@ -108,13 +125,26 @@ example : (∃ x, p x ∧ q x) → (∃ x, p x) ∧ (∃ x, q x) :=
     match h with
     | ⟨w, hp, hq⟩ => ⟨⟨w, hp⟩, ⟨w, hq⟩⟩
 
--- The converse is false: some Bool is true and some Bool is false, but no
--- Bool is both.
-example : ¬ (∀ (p q : Bool → Prop), (∃ x, p x) ∧ (∃ x, q x) → ∃ x, p x ∧ q x) :=
+-- The converse is false. Same world, same IsT / IsF.
+
+-- Step 1: the "if" part holds: some Bool is T, and some Bool is F.
+theorem some_t : ∃ x : Bool, IsT x := ⟨true, rfl⟩
+theorem some_f : ∃ x : Bool, IsF x := ⟨false, rfl⟩
+
+-- Step 2: the "then" part fails: no Bool is both T and F.
+-- Open the box: a witness w with w = true and w = false.
+-- Chain them: true = w = false, which is impossible.
+theorem none_both : ¬ (∃ x : Bool, IsT x ∧ IsF x) :=
   λ h =>
-    match h (λ x => x = true) (λ x => x = false) ⟨⟨true, rfl⟩, ⟨false, rfl⟩⟩ with
-    | ⟨_w, h1, h2⟩ =>
-        have bad : true = false := h1.symm.trans h2
+    match h with
+    | ⟨w, ht, hf⟩ =>
+        have wt : w = true := ht
+        have wf : w = false := hf
+        have bad : true = false := wt.symm.trans wf
         nomatch bad
+
+-- Step 3: plug IsT/IsF into the claim, satisfy its "if", refute its "then".
+example : ¬ (∀ (p q : Bool → Prop), (∃ x, p x) ∧ (∃ x, q x) → ∃ x, p x ∧ q x) :=
+  λ h => none_both (h IsT IsF ⟨some_t, some_f⟩)
 
 end Ch04
