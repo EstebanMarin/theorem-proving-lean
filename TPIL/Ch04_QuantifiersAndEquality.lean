@@ -86,6 +86,35 @@ example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x :=
     λx =>
       Or.elim hpq (λhp => Or.inl (hp x)) (λhq => Or.inr (hq x))
 
-example : ∀ x, p x ∨ q x → (∀ x, p x) ∨ (∀ x, q x) := sorry
+-- try to demostrate this is not possible
+
+-- (∀ x, p x ∨ q x) → (∀ x, p x) ∨ (∀ x, q x) is false in general.
+-- Counterexample on Bool: every Bool is true or false, but not all are true
+-- and not all are false.
+example : ¬ (∀ (p q : Bool → Prop), (∀ x, p x ∨ q x) → (∀ x, p x) ∨ (∀ x, q x)) :=
+  λ h =>
+    have every : ∀ x : Bool, x = true ∨ x = false :=
+      λ x =>
+        match x with
+        | true => Or.inl rfl
+        | false => Or.inr rfl
+    match h (λ x => x = true) (λ x => x = false) every with
+    | Or.inl allTrue => nomatch allTrue false
+    | Or.inr allFalse => nomatch allFalse true
+
+-- ∃ distributes over ∧ in one direction only.
+example : (∃ x, p x ∧ q x) → (∃ x, p x) ∧ (∃ x, q x) :=
+  λ h =>
+    match h with
+    | ⟨w, hp, hq⟩ => ⟨⟨w, hp⟩, ⟨w, hq⟩⟩
+
+-- The converse is false: some Bool is true and some Bool is false, but no
+-- Bool is both.
+example : ¬ (∀ (p q : Bool → Prop), (∃ x, p x) ∧ (∃ x, q x) → ∃ x, p x ∧ q x) :=
+  λ h =>
+    match h (λ x => x = true) (λ x => x = false) ⟨⟨true, rfl⟩, ⟨false, rfl⟩⟩ with
+    | ⟨_w, h1, h2⟩ =>
+        have bad : true = false := h1.symm.trans h2
+        nomatch bad
 
 end Ch04
