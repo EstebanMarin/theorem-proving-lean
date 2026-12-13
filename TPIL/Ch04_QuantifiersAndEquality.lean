@@ -163,4 +163,48 @@ example : (∀ x, p x ∨ r) ↔ (∀ x, p x) ∨ r :=
 example : (∀ x, r → p x) ↔ (r → ∀ x, p x) :=
   Iff.intro (λg => λhr => λx => g x hr) (λg => λx => λhr => g hr x)
 
+-- more excercises
+
+def even (n : Nat) : Prop := ∃ k, n = k * 2
+
+#eval even 3
+
+#check even 3
+#check even 4
+
+example: even 4 := ⟨2, rfl⟩
+
+#check (2 : Nat) ∣ 6
+example: (2 : Nat) ∣ 6 := by decide
+
+example: (4 : Nat) ∣ 6 := by decide
+
+#check ∀ m : Nat, m ∣ 6
+--  "every m divides 6". It parses, but it's the wrong meaning. It's only a start.
+
+#check ∀ m : Nat, m ∣ 6 → m = 1
+
+#check ∀ m: Nat, m ∣ 6 → m = 1 ∨ m = 6
+
+def prime (n : Nat) : Prop :=
+  n ≥ 2 ∧ ∀ m: Nat, m ∣ n → m = n ∨ m = 1
+
+#check prime 7
+
+-- to hard to test for the moment
+-- example: prime 7 := ⟨7, rfl⟩
+
+def infinitely_many_primes : Prop := ∀ n : Nat, ∃ p: Nat, prime p ∧ p > n
+
+def Fermat_prime (n : Nat) : Prop := prime n ∧ ∃ k, n = 2 ^ (2 ^ k) + 1
+
+example : ∃ k, 17 = 2 ^ (2 ^ k) + 1 := ⟨2, rfl⟩
+
+def infinitely_many_Fermat_primes : Prop := sorry
+
+def goldbach_conjecture : Prop := sorry
+
+def Goldbach's_weak_conjecture : Prop := sorry
+
+def Fermat's_last_theorem : Prop := sorry
 end Ch04
