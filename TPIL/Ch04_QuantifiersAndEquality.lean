@@ -242,7 +242,12 @@ example : (∃ x, p x ∧ r) ↔ (∃ x, p x) ∧ r :=
       let ⟨w, hw⟩ := h.left
       ⟨w, ⟨hw, h.right⟩⟩)
 
-example : (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ (∃ x, q x) := sorry
+example : (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ (∃ x, q x) :=
+  Iff.intro
+    (λh =>
+      let ⟨w, hw⟩ := h
+      Or.elim hw (λh₁ => Or.inl ⟨w,h₁⟩) (λh₂ => Or.inr ⟨w, h₂⟩))
+    (λh => Or.elim h (λ ⟨w, hw⟩ => ⟨w, Or.inl hw⟩) (λ ⟨w, hw⟩ => ⟨w, Or.inr hw⟩))
 
 example : (∀ x, p x) ↔ ¬ (∃ x, ¬ p x) := sorry
 example : (∃ x, p x) ↔ ¬ (∀ x, ¬ p x) := sorry
