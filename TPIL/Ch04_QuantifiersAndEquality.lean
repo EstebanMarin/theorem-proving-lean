@@ -233,7 +233,15 @@ example : (∃ x : α, r) → r := λ ⟨_, hr⟩ => hr
 example (a : α) : r → (∃ x : α, r) :=
   λ hr => ⟨a, hr⟩
 
-example : (∃ x, p x ∧ r) ↔ (∃ x, p x) ∧ r := sorry
+example : (∃ x, p x ∧ r) ↔ (∃ x, p x) ∧ r :=
+  Iff.intro
+    (λh =>
+      let ⟨w, hw⟩ := h
+      ⟨⟨w, hw.left⟩, hw.right⟩)
+    (λh =>
+      let ⟨w, hw⟩ := h.left
+      ⟨w, ⟨hw, h.right⟩⟩)
+
 example : (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ (∃ x, q x) := sorry
 
 example : (∀ x, p x) ↔ ¬ (∃ x, ¬ p x) := sorry
