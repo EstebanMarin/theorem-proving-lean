@@ -167,7 +167,7 @@ example : (∀ x, r → p x) ↔ (r → ∀ x, p x) :=
 
 def even (n : Nat) : Prop := ∃ k, n = k * 2
 
-#eval even 3
+-- #eval even 3  -- a Prop is a statement, not data: #eval can't run it
 
 #check even 3
 #check even 4
@@ -177,7 +177,7 @@ example: even 4 := ⟨2, rfl⟩
 #check (2 : Nat) ∣ 6
 example: (2 : Nat) ∣ 6 := by decide
 
-example: (4 : Nat) ∣ 6 := by decide
+-- example: (4 : Nat) ∣ 6 := by decide  -- fails on purpose: 4 does not divide 6
 
 #check ∀ m : Nat, m ∣ 6
 --  "every m divides 6". It parses, but it's the wrong meaning. It's only a start.
@@ -200,11 +200,18 @@ def Fermat_prime (n : Nat) : Prop := prime n ∧ ∃ k, n = 2 ^ (2 ^ k) + 1
 
 example : ∃ k, 17 = 2 ^ (2 ^ k) + 1 := ⟨2, rfl⟩
 
-def infinitely_many_Fermat_primes : Prop := sorry
+def infinitely_many_Fermat_primes : Prop := ∀ n : Nat, ∃ p : Nat, Fermat_prime p ∧ p > n
 
-def goldbach_conjecture : Prop := sorry
+-- Every even number greater than 2 is the sum of two primes.
+def goldbach_conjecture : Prop :=
+  ∀ n : Nat, even n ∧ n > 2 → ∃ p q : Nat, prime p ∧ prime q ∧ n = p + q
 
-def Goldbach's_weak_conjecture : Prop := sorry
+-- Every odd number greater than 5 is the sum of three primes.
+def Goldbach's_weak_conjecture : Prop :=
+  ∀ n : Nat, ¬ even n ∧ n > 5 → ∃ p q r : Nat, prime p ∧ prime q ∧ prime r ∧ n = p + q + r
 
-def Fermat's_last_theorem : Prop := sorry
+-- For n > 2 there are no positive a, b, c with a^n + b^n = c^n.
+def Fermat's_last_theorem : Prop :=
+  ∀ n : Nat, n > 2 → ¬ ∃ a b c : Nat, a > 0 ∧ b > 0 ∧ c > 0 ∧ a ^ n + b ^ n = c ^ n
+
 end Ch04
