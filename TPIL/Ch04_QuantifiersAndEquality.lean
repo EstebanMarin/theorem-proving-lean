@@ -249,8 +249,11 @@ example : (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ (∃ x, q x) :=
       Or.elim hw (λh₁ => Or.inl ⟨w,h₁⟩) (λh₂ => Or.inr ⟨w, h₂⟩))
     (λh => Or.elim h (λ ⟨w, hw⟩ => ⟨w, Or.inl hw⟩) (λ ⟨w, hw⟩ => ⟨w, Or.inr hw⟩))
 
-example : (∀ x, p x) ↔ ¬ (∃ x, ¬ p x) := sorry
+example : (∀ x, p x) ↔ ¬ (∃ x, ¬ p x) :=
+  Iff.intro (λ h => (λ ⟨w, hnp⟩ => _)) (λ h => _)
+
 example : (∃ x, p x) ↔ ¬ (∀ x, ¬ p x) := sorry
+
 example : (¬ ∃ x, p x) ↔ (∀ x, ¬ p x) := sorry
 example : (¬ ∀ x, p x) ↔ (∃ x, ¬ p x) := sorry
 
