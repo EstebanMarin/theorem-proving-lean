@@ -223,14 +223,14 @@ open Classical
 
 variable (r : Prop)
 
-example : (∃ x : α, r) → r :=
+example : (∃ _ : α, r) → r :=
   λ h =>
     match h with
     | ⟨_, hr⟩ => hr
 
-example : (∃ x : α, r) → r := λ ⟨_, hr⟩ => hr
+example : (∃ _ : α, r) → r := λ ⟨_, hr⟩ => hr
 
-example (a : α) : r → (∃ x : α, r) :=
+example (a : α) : r → (∃ _ : α, r) :=
   λ hr => ⟨a, hr⟩
 
 example : (∃ x, p x ∧ r) ↔ (∃ x, p x) ∧ r :=
@@ -253,14 +253,61 @@ example : (∀ x, p x) ↔ ¬ (∃ x, ¬ p x) :=
   Iff.intro (λ h => (λ ⟨w, hnp⟩ => absurd (h w) hnp))
     (λ h => (λx => Or.elim (em (p x)) (λhp => hp) (λhno => absurd ⟨x, hno⟩ h)))
 
-example : (∃ x, p x) ↔ ¬ (∀ x, ¬ p x) := sorry
+example : (∃ x, p x) ↔ ¬ (∀ x, ¬ p x) :=
+  Iff.intro
+    (λ⟨w, hw⟩ => λ hall => hall w hw)
+    -- No witness in hand: split on the goal itself. If it were false, nothing
+    -- would have p, which is exactly the ∀ that h forbids.
+    (λh =>
+      Or.elim (em (∃ x, p x)) (λhe => he)
+        (λhne => False.elim (h (λ x => λ hp => hne ⟨x, hp⟩))))
 
-example : (¬ ∃ x, p x) ↔ (∀ x, ¬ p x) := sorry
-example : (¬ ∀ x, p x) ↔ (∃ x, ¬ p x) := sorry
+-- Constructive both ways: "no box exists" and "every x lacks p" carry the
+-- same information.
+example : (¬ ∃ x, p x) ↔ (∀ x, ¬ p x) :=
+  Iff.intro (λ h => λ x => λ hp => h ⟨x, hp⟩) (λ h => λ ⟨w, hw⟩ => h w hw)
 
-example : (∀ x, p x → r) ↔ (∃ x, p x) → r := sorry
-example (a : α) : (∃ x, p x → r) ↔ (∀ x, p x) → r := sorry
-example (a : α) : (r → ∃ x, p x) ↔ (∃ x, r → p x) := sorry
+-- Forward is classical: assume no counterexample, then every x has p (by em),
+-- contradicting h.
+example : (¬ ∀ x, p x) ↔ (∃ x, ¬ p x) :=
+  Iff.intro
+    (λ h =>
+      Or.elim (em (∃ x, ¬ p x)) (λ he => he)
+        (λ hne =>
+          False.elim
+            (h (λ x => Or.elim (em (p x)) (λ hp => hp) (λ hnp => absurd ⟨x, hnp⟩ hne)))))
+    (λ ⟨w, hnw⟩ => λ hall => hnw (hall w))
+
+-- "Every x with p gives r" is the same as "some x has p, so r".
+example : (∀ x, p x → r) ↔ (∃ x, p x) → r :=
+  Iff.intro (λ h => λ ⟨w, hw⟩ => h w hw) (λ h => λ x => λ hp => h ⟨x, hp⟩)
+
+-- Backward is classical. If some w lacks p, w works vacuously; otherwise
+-- every x has p, so h gives r and any witness (a) works.
+example (a : α) : (∃ x, p x → r) ↔ (∀ x, p x) → r :=
+  Iff.intro
+    (λ ⟨w, hw⟩ => λ hall => hw (hall w))
+    (λ h =>
+      Or.elim (em (∃ x, ¬ p x))
+        (λ ⟨w, hnw⟩ => ⟨w, λ hp => absurd hp hnw⟩)
+        (λ hne =>
+          ⟨
+            a,
+            λ _ =>
+              h (λ x => Or.elim (em (p x)) (λ hp => hp) (λ hnp => absurd ⟨x, hnp⟩ hne))
+          ⟩))
+
+-- Forward is classical: split on r. If r, use h's witness; if ¬r, any
+-- witness (a) works vacuously.
+example (a : α) : (r → ∃ x, p x) ↔ (∃ x, r → p x) :=
+  Iff.intro
+    (λ h =>
+      Or.elim (em r)
+        (λ hr =>
+          let ⟨w, hw⟩ := h hr
+          ⟨w, λ _ => hw⟩)
+        (λ hnr => ⟨a, λ hr => absurd hr hnr⟩))
+    (λ ⟨w, hw⟩ => λ hr => ⟨w, hw hr⟩)
 
 end ExistsExercises
 
