@@ -250,7 +250,8 @@ example : (∃ x, p x ∨ q x) ↔ (∃ x, p x) ∨ (∃ x, q x) :=
     (λh => Or.elim h (λ ⟨w, hw⟩ => ⟨w, Or.inl hw⟩) (λ ⟨w, hw⟩ => ⟨w, Or.inr hw⟩))
 
 example : (∀ x, p x) ↔ ¬ (∃ x, ¬ p x) :=
-  Iff.intro (λ h => (λ ⟨w, hnp⟩ => _)) (λ h => _)
+  Iff.intro (λ h => (λ ⟨w, hnp⟩ => absurd (h w) hnp))
+    (λ h => (λx => Or.elim (em (p x)) (λhp => hp) (λhno => absurd ⟨x, hno⟩ h)))
 
 example : (∃ x, p x) ↔ ¬ (∀ x, ¬ p x) := sorry
 
