@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tactic Workbench</title>
+<meta name="claude:search" content="An interactive explainer for tactic mode in Lean 4, chapter 5 of Theorem Proving in Lean. You step through Lean proofs one tactic at a time and watch the goal window change, read the intuitions that carry over from term mode, use a goal-symbol decision board and a term-to-tactic dictionary, and take a which-tactic-next quiz. It looks like a code workbench with colored goal windows.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one column of "benches"; the Lean goal window is the hero object, shown again and again. */
+:root {
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --sunk: #e4e9ee;
+  --ink: #16202b;
+  --muted: #5b6877;
+  --line: #d3dae2;
+  --intro: #0d8586;   /* λ / intro: unfold arrows */
+  --build: #3858c4;   /* constructor, exact, left/right: build the goal */
+  --split: #b8700a;   /* cases, obtain, by_cases: take hypotheses apart */
+  --kill: #c23b4e;    /* exfalso, contradiction: False */
+  --eq: #7a4cc6;      /* rw, simp, rfl: equality */
+  --done: #2f8a4a;
+  --display: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1419; --surface: #171e26; --sunk: #1d2630; --ink: #e4e9ef; --muted: #94a2b1; --line: #2b3643;
+    --intro: #3cc6c0; --build: #8099f3; --split: #f0a73a; --kill: #f2768a; --eq: #b38ff6; --done: #5cc77a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1419; --surface: #171e26; --sunk: #1d2630; --ink: #e4e9ef; --muted: #94a2b1; --line: #2b3643;
+  --intro: #3cc6c0; --build: #8099f3; --split: #f0a73a; --kill: #f2768a; --eq: #b38ff6; --done: #5cc77a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+main { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 700; }
+.eyebrow { font: 600 0.72rem/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.lead { color: var(--muted); max-width: 62ch; margin: 8px 0 0; }
+code, .mono { font-family: var(--mono); font-size: 0.92em; }
+section > header { margin-bottom: 18px; }
+
+/* colour helpers */
+.c-intro { --c: var(--intro); } .c-build { --c: var(--build); } .c-split { --c: var(--split); }
+.c-kill { --c: var(--kill); } .c-eq { --c: var(--eq); }
+
+/* ---------- hero ---------- */
+.hero h1 { font-size: clamp(2.4rem, 7vw, 4.4rem); font-weight: 800; line-height: 1; display: flex; align-items: center; gap: 0.4em; flex-wrap: wrap; }
+.hero h1 .lam { color: var(--intro); font-family: var(--mono); font-weight: 600; }
+.hero h1 .by { color: var(--build); font-family: var(--mono); font-weight: 600; }
+.hero h1 .arrow { color: var(--muted); font-weight: 500; font-size: 0.7em; }
+.twins { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+.twin { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.twin .label { font: 600 0.72rem/1 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; }
+.twin pre { margin: 0; font: 0.86rem/1.7 var(--mono); overflow-x: auto; white-space: pre; }
+.pair { border-radius: 4px; padding: 1px 3px; transition: background .15s, outline-color .15s; outline: 1.5px solid transparent; cursor: default; color: var(--c); font-weight: 600; }
+.pair.on { background: color-mix(in srgb, var(--c) 16%, transparent); outline-color: var(--c); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); display: inline-block; }
+
+/* ---------- goal window ---------- */
+.gw { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font: 0.86rem/1.65 var(--mono); min-width: 0; }
+.gw-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); font: 600 0.72rem/1 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.gw-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; overflow-x: auto; }
+.goal { border-left: 3px solid var(--line); padding-left: 10px; }
+.goal.focus { border-left-color: var(--build); }
+.goal .case { color: var(--muted); font-size: 0.8rem; }
+.hyp { white-space: pre; }
+.hyp.new { animation: flash 0.9s ease-out; border-radius: 3px; }
+.hyp b { color: var(--split); font-weight: 600; }
+.turn { white-space: pre; font-weight: 600; }
+.turn::before { content: "⊢ "; color: var(--build); }
+.nogoals { color: var(--done); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.ctxnote { color: var(--muted); font-size: 0.76rem; }
+@keyframes flash { from { background: color-mix(in srgb, var(--split) 30%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .hyp.new { animation: none; } * { transition: none !important; } }
+
+/* ---------- stepper ---------- */
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.tab { font: 500 0.85rem/1 var(--body); padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tab:focus-visible, .btn:focus-visible, .opt:focus-visible { outline: 2px solid var(--build); outline-offset: 2px; }
+.stepper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.script { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 0; min-width: 0; overflow-x: auto; }
+.stmt { font: 0.84rem/1.6 var(--mono); color: var(--muted); padding: 0 14px 8px; white-space: pre; }
+.line { font: 0.88rem/1.9 var(--mono); white-space: pre; padding: 0 14px; display: flex; gap: 12px; cursor: pointer; border-left: 3px solid transparent; }
+.line .n { color: var(--muted); opacity: .6; width: 1.2em; text-align: right; flex: none; }
+.line.past { color: var(--ink); }
+.line.future { color: var(--muted); opacity: .55; }
+.line.cur { background: color-mix(in srgb, var(--c, var(--build)) 12%, transparent); border-left-color: var(--c, var(--build)); color: var(--ink); }
+.tk { font-weight: 600; color: var(--c, var(--ink)); }
+.controls { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.btn { font: 600 0.85rem/1 var(--body); padding: 10px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--build); color: #fff; border-color: var(--build); }
+.btn:disabled { opacity: .4; cursor: default; }
+.dots { display: flex; gap: 5px; margin-left: auto; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--build); }
+.explain { display: flex; gap: 12px; align-items: stretch; margin-top: 12px; flex-wrap: wrap; }
+.say { flex: 1 1 260px; background: var(--sunk); border-radius: 10px; padding: 12px 14px; font-size: 0.92rem; min-width: 0; }
+.termtwin { flex: 1 1 260px; background: var(--sunk); border-radius: 10px; padding: 12px 14px; font: 0.84rem/1.6 var(--mono); min-width: 0; overflow-x: auto; white-space: pre; }
+.termtwin .tl { font: 600 0.68rem/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px; }
+.termtwin .hl { color: var(--c, var(--intro)); font-weight: 600; background: color-mix(in srgb, var(--c, var(--intro)) 14%, transparent); border-radius: 3px; }
+.goalcount { display: inline-flex; gap: 3px; }
+.goalcount i { width: 14px; height: 18px; border-radius: 3px; border: 1.5px solid var(--build); }
+
+/* ---------- decision board ---------- */
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.panel h3 { font: 700 1.05rem/1.2 var(--display); margin: 0 0 4px; }
+.panel .sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+.row { display: grid; grid-template-columns: 5.2rem 1.2rem minmax(0, 1fr); align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.row:first-of-type { border-top: 0; }
+.sym { font: 600 0.95rem/1 var(--mono); text-align: center; padding: 7px 4px; border-radius: 6px; background: var(--sunk); white-space: nowrap; }
+.to { color: var(--muted); text-align: center; }
+.tacs { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 0.82rem/1 var(--mono); padding: 6px 9px; border-radius: 6px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); white-space: nowrap; }
+.chip small { font: 400 0.72rem/1 var(--body); color: var(--muted); margin-left: 4px; }
+
+/* ---------- dictionary ---------- */
+.dict { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.card .tac { font: 600 0.95rem/1.2 var(--mono); color: var(--c); }
+.card .was { font: 0.76rem/1.2 var(--mono); color: var(--muted); }
+.mini { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center; }
+.mini .g { background: var(--sunk); border-radius: 6px; padding: 6px 8px; font: 0.74rem/1.45 var(--mono); white-space: pre; overflow-x: auto; min-width: 0; }
+.mini .g .t::before { content: "⊢ "; color: var(--build); }
+.mini .g .t { font-weight: 600; }
+.mini .g.ok { color: var(--done); font-weight: 600; text-align: center; }
+.mini .arr { color: var(--c); font-weight: 700; }
+
+/* ---------- quiz ---------- */
+.quiz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt { font: 600 0.88rem/1.2 var(--mono); text-align: left; padding: 12px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.opt.right { border-color: var(--done); background: color-mix(in srgb, var(--done) 12%, transparent); }
+.opt.wrong { border-color: var(--kill); background: color-mix(in srgb, var(--kill) 10%, transparent); }
+.why { margin-top: 10px; font-size: 0.92rem; background: var(--sunk); border-radius: 10px; padding: 12px 14px; }
+.score { font: 600 0.85rem/1 var(--body); color: var(--muted); }
+.qhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+.qtitle { font: 700 1.05rem/1.3 var(--display); }
+
+/* ---------- intuitions ---------- */
+.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.rule { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.rule h3 { font: 700 1.02rem/1.3 var(--display); margin: 0; }
+.rule p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+.ex { background: var(--sunk); border-radius: 8px; padding: 8px 10px; font: 0.8rem/1.6 var(--mono); white-space: pre; overflow-x: auto; }
+.ex .ok { color: var(--done); font-weight: 600; }
+.ex .no { color: var(--kill); font-weight: 600; }
+.loop { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; counter-reset: s; }
+.loop div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; min-width: 0; }
+.loop b { display: block; font-family: var(--display); font-size: 1rem; margin-bottom: 4px; }
+.loop b::before { counter-increment: s; content: counter(s) ". "; color: var(--build); }
+footer { color: var(--muted); font-size: 0.85rem; }
+footer a { color: var(--build); }
+
+@media (max-width: 760px) {
+  .twins, .stepper, .board, .quiz { grid-template-columns: minmax(0, 1fr); }
+  .opts { grid-template-columns: 1fr; }
+}
+</style>
+
+</head>
+<body>
+<main>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="eyebrow">Theorem Proving in Lean 4 · Chapter 5</div>
+  <h1><span class="lam">λ</span><span class="arrow">→</span><span class="by">by</span></h1>
+  <p class="lead">Same proof, two ways. Term mode: you write the whole proof. Tactic mode: you give one command at a time and watch the goal window shrink to nothing. Hover a colored piece to see its twin.</p>
+
+  <div class="twins">
+    <div class="twin">
+      <div class="label"><span>Term mode · what you wrote in Ch04</span></div>
+<pre>example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x :=
+  <span class="pair c-intro" data-k="1">λhpq =&gt; λx =&gt;</span>
+    <span class="pair c-split" data-k="2">Or.elim hpq</span>
+      (λhp =&gt; <span class="pair c-build" data-k="3">Or.inl</span> <span class="pair c-build" data-k="4">(hp x)</span>)
+      (λhq =&gt; <span class="pair c-build" data-k="5">Or.inr</span> <span class="pair c-build" data-k="6">(hq x)</span>)</pre>
+    </div>
+    <div class="twin">
+      <div class="label"><span>Tactic mode · Ch05</span></div>
+<pre>example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x := by
+  <span class="pair c-intro" data-k="1">intro hpq x</span>
+  <span class="pair c-split" data-k="2">cases hpq with</span>
+  | inl hp =&gt; <span class="pair c-build" data-k="3">left</span>;  <span class="pair c-build" data-k="4">exact hp x</span>
+  | inr hq =&gt; <span class="pair c-build" data-k="5">right</span>; <span class="pair c-build" data-k="6">exact hq x</span></pre>
+    </div>
+  </div>
+  <div class="legend">
+    <span class="c-intro"><i></i>unfold → ∀ ¬</span>
+    <span class="c-split"><i></i>take a hypothesis apart</span>
+    <span class="c-build"><i></i>build / close the goal</span>
+    <span class="c-kill"><i></i>go to False</span>
+    <span class="c-eq"><i></i>equality</span>
+  </div>
+</section>
+
+<!-- ================= INTUITIONS ================= -->
+<section id="intuitions">
+  <header>
+    <div class="eyebrow">Bench 0</div>
+    <h2>The intuitions you already have</h2>
+    <p class="lead">Everything that tripped you up in Chapters 3 and 4 still applies. Tactics only change how you type it.</p>
+  </header>
+  <div class="rules">
+    <div class="rule c-intro">
+      <h3>Read the outermost symbol of the goal</h3>
+      <p>It picks the move. → ∀ ¬ means intro, ∧ ↔ means constructor, ∨ means left/right.</p>
+<div class="ex">⊢ (∀ x, p x) ∧ (∀ x, q x)
+<span class="no">intro x</span>      ∧ is not an arrow
+<span class="ok">constructor</span>  then intro x in each goal</div>
+    </div>
+    <div class="rule c-intro">
+      <h3>∀ is a hidden arrow</h3>
+      <p>One intro name per arrow, and ∀ counts. ¬A counts too: it is A → False.</p>
+<div class="ex">⊢ (∀ x, p x → q x) → (∀ x, p x) → ∀ x, q x
+<span class="ok">intro hpq hp x</span>   three arrows, three names</div>
+    </div>
+    <div class="rule c-intro">
+      <h3>intro creates a name, using it is just writing it</h3>
+      <p>Once x is in the goal window, it's there for every later line. Don't intro it again inside a case.</p>
+<div class="ex">intro h x
+cases h with
+| inl hp => left; exact hp x   <span class="ok">x already exists</span></div>
+    </div>
+    <div class="rule c-build">
+      <h3>Only functions get applied</h3>
+      <p>h x works when h is → or ∀. An ∨ or ∃ is data: take it apart with cases or obtain instead.</p>
+<div class="ex">h : ∀ x, p x      <span class="ok">exact h w</span>
+h : A ∨ B         <span class="no">exact h a</span>   <span class="ok">cases h</span>
+h : ∃ x, p x      <span class="ok">obtain ⟨w, hw⟩ := h</span></div>
+    </div>
+    <div class="rule c-build">
+      <h3>A statement is not its proof</h3>
+      <p>p x is the sentence. hp : p x is the evidence. exact always wants evidence.</p>
+<div class="ex">⊢ p x ∧ q x
+<span class="no">exact ⟨p x, q x⟩</span>   the questions back
+<span class="ok">exact ⟨hp, hq⟩</span>      the answers</div>
+    </div>
+    <div class="rule c-split">
+      <h3>Pick an ∨ side only when you know it</h3>
+      <p>Know which side? left/right. A hypothesis decides it? cases on it first. No information at all? by_cases (em).</p>
+<div class="ex">h : (∀ x, p x) ∨ (∀ x, q x)  ⊢ p x ∨ q x
+<span class="no">left</span>           you don't know yet
+<span class="ok">cases h</span>        then each case knows</div>
+    </div>
+    <div class="rule c-kill">
+      <h3>Positive fact from negations: by_cases</h3>
+      <p>Need p x but only have ¬ hypotheses? Split on p x. The ¬ case is a contradiction.</p>
+<div class="ex">h : ¬∃ x, ¬p x   ⊢ p x
+<span class="ok">by_cases hp : p x</span>
+· exact hp
+· exact absurd ⟨x, hp⟩ h</div>
+    </div>
+    <div class="rule c-kill">
+      <h3>Contradiction: argument order matters</h3>
+      <p>absurd takes the fact first, then its negation. Or call the negation: it's a function to False.</p>
+<div class="ex">hr : r   hnr : ¬r
+<span class="ok">exact absurd hr hnr</span>    fact, then ¬
+<span class="ok">exact (hnr hr).elim</span>   call ¬r on r</div>
+    </div>
+    <div class="rule c-split">
+      <h3>Name things for what they are</h3>
+      <p>hp for a proof of p, hnp for ¬p, w for a witness, x for an element. A ✝ in the goal window means a name was hidden by a reused one.</p>
+<div class="ex">x✝ : α                 <span class="no">your x, now unreachable</span>
+x : ∀ x, p x           <span class="no">a proof called x</span></div>
+    </div>
+  </div>
+
+  <div class="loop">
+    <div><b>Write by</b>The goal window now follows your cursor line by line.</div>
+    <div><b>Read ⊢</b>Find the outermost symbol of the goal.</div>
+    <div><b>One tactic</b>Type one move, save, look again.</div>
+    <div><b>Count goals</b>constructor and cases make several. Use · to focus each one.</div>
+    <div><b>No goals</b>Done. Stuck? Write sorry and move on.</div>
+  </div>
+</section>
+
+<!-- ================= STEPPER ================= -->
+<section id="stepper">
+  <header>
+    <div class="eyebrow">Bench 1</div>
+    <h2>Step through your own proofs</h2>
+    <p class="lead">Three Chapter 4 proofs you already wrote, replayed as tactics. Each command changes the goal window. Use the buttons or ← →.</p>
+  </header>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="stepper">
+    <div class="script" id="script" aria-label="Tactic script"></div>
+    <div class="gw" aria-live="polite">
+      <div class="gw-head"><span>Lean Goal</span><span class="goalcount" id="gcount" title="open goals"></span></div>
+      <div class="gw-body" id="goals"></div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="prev" type="button">← Back</button>
+    <button class="btn primary" id="next" type="button">Run next tactic →</button>
+    <button class="btn" id="reset" type="button">Restart</button>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div>
+  <div class="explain">
+    <div class="say" id="say"></div>
+    <div class="termtwin" id="twin"></div>
+  </div>
+</section>
+
+<!-- ================= DECISION BOARD ================= -->
+<section id="board">
+  <header>
+    <div class="eyebrow">Bench 2</div>
+    <h2>Your rule, now as tactics</h2>
+    <p class="lead">You already know it: read the outermost symbol. Left: what's in the goal. Right: what's in a hypothesis.</p>
+  </header>
+  <div class="board">
+    <div class="panel">
+      <h3>Goal is …</h3>
+      <div class="sub">the symbol after ⊢</div>
+      <div class="row"><div class="sym">→ ∀ ¬</div><div class="to">⟶</div><div class="tacs"><span class="chip c-intro">intro h</span></div></div>
+      <div class="row"><div class="sym">∧ ↔</div><div class="to">⟶</div><div class="tacs"><span class="chip c-build">constructor</span></div></div>
+      <div class="row"><div class="sym">∨</div><div class="to">⟶</div><div class="tacs"><span class="chip c-build">left</span><span class="chip c-build">right</span><span class="chip c-split">by_cases<small>can't choose?</small></span></div></div>
+      <div class="row"><div class="sym">∃</div><div class="to">⟶</div><div class="tacs"><span class="chip c-build">exact ⟨w, _⟩</span><span class="chip c-build">exists w</span></div></div>
+      <div class="row"><div class="sym">=</div><div class="to">⟶</div><div class="tacs"><span class="chip c-eq">rfl</span><span class="chip c-eq">rw [h]</span><span class="chip c-eq">simp</span></div></div>
+      <div class="row"><div class="sym">False</div><div class="to">⟶</div><div class="tacs"><span class="chip c-kill">exact hn h</span><span class="chip c-kill">contradiction</span></div></div>
+      <div class="row"><div class="sym">= a hyp</div><div class="to">⟶</div><div class="tacs"><span class="chip c-build">exact h</span><span class="chip c-build">assumption</span></div></div>
+    </div>
+    <div class="panel">
+      <h3>Hypothesis h is …</h3>
+      <div class="sub">the symbol at the top of h's type</div>
+      <div class="row"><div class="sym">∧ ∃</div><div class="to">⟶</div><div class="tacs"><span class="chip c-split">obtain ⟨a, b⟩ := h</span></div></div>
+      <div class="row"><div class="sym">∨</div><div class="to">⟶</div><div class="tacs"><span class="chip c-split">cases h</span><span class="chip c-split">rcases h with a | b</span></div></div>
+      <div class="row"><div class="sym">→ ∀</div><div class="to">⟶</div><div class="tacs"><span class="chip c-build">apply h</span><span class="chip c-build">exact h x</span></div></div>
+      <div class="row"><div class="sym">¬</div><div class="to">⟶</div><div class="tacs"><span class="chip c-kill">exfalso</span><span class="chip c-kill">apply h</span></div></div>
+      <div class="row"><div class="sym">=</div><div class="to">⟶</div><div class="tacs"><span class="chip c-eq">rw [h]</span><span class="chip c-eq">rw [← h]</span></div></div>
+      <div class="row"><div class="sym">False</div><div class="to">⟶</div><div class="tacs"><span class="chip c-kill">contradiction</span></div></div>
+      <div class="row"><div class="sym">need it later</div><div class="to">⟶</div><div class="tacs"><span class="chip c-split">have h2 : A := …</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DICTIONARY ================= -->
+<section id="dictionary">
+  <header>
+    <div class="eyebrow">Bench 3</div>
+    <h2>Term ⇄ tactic dictionary</h2>
+    <p class="lead">Every tactic is a term you already know. Each card: before → after.</p>
+  </header>
+  <div class="dict" id="dict"></div>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section id="quiz">
+  <header>
+    <div class="eyebrow">Bench 4</div>
+    <h2>Which tactic next?</h2>
+    <p class="lead">Read the goal window, pick the move. Several of these are the exact spots where you got stuck in Chapter 4.</p>
+  </header>
+  <div class="quiz">
+    <div class="gw">
+      <div class="gw-head"><span>Lean Goal</span><span id="qnum"></span></div>
+      <div class="gw-body" id="qgoal"></div>
+    </div>
+    <div>
+      <div class="qhead"><span class="qtitle" id="qprompt">Next move?</span><span class="score" id="qscore"></span></div>
+      <div class="opts" id="qopts"></div>
+      <div class="why" id="qwhy" hidden></div>
+      <div class="controls"><button class="btn primary" id="qnext" type="button" hidden>Next goal →</button></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Every proof and goal state here was checked against Lean 4.35. Book chapter:
+  <a href="https://lean-lang.org/theorem_proving_in_lean4/Tactics/" target="_blank" rel="noopener">Tactics</a>.
+</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+
+  /* ---------- hero hover pairing ---------- */
+  document.querySelectorAll(".pair").forEach(function (el) {
+    var k = el.getAttribute("data-k");
+    var set = function (on) {
+      document.querySelectorAll('.pair[data-k="' + k + '"]').forEach(function (x) { x.classList.toggle("on", on); });
+    };
+    el.addEventListener("mouseenter", function () { set(true); });
+    el.addEventListener("mouseleave", function () { set(false); });
+    el.addEventListener("click", function () { set(!el.classList.contains("on")); });
+  });
+
+  /* ---------- goal rendering ---------- */
+  // goal: { c: "case name", h: ["x : α", ...], t: "goal", n: [indexes of new hyps] }
+  function renderGoals(goals, opts) {
+    opts = opts || {};
+    if (!goals.length) {
+      return '<div class="nogoals"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 9.5l2.6 2.5L13 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>No goals. Proof complete.</div>';
+    }
+    var out = opts.ctx ? '<div class="ctxnote">α, p q, r hidden</div>' : "";
+    goals.forEach(function (g, i) {
+      out += '<div class="goal' + (i === 0 ? " focus" : "") + '">';
+      if (g.c) out += '<div class="case">case ' + esc(g.c) + "</div>";
+      (g.h || []).forEach(function (h, j) {
+        var isNew = g.n && g.n.indexOf(j) >= 0;
+        var parts = h.split(" : ");
+        out += '<div class="hyp' + (isNew ? " new" : "") + '"><b>' + esc(parts[0]) + "</b> : " + esc(parts.slice(1).join(" : ")) + "</div>";
+      });
+      out += '<div class="turn">' + esc(g.t) + "</div></div>";
+    });
+    return out;
+  }
+
+  /* ---------- stepper data (states checked with trace_state) ---------- */
+  var P = [
+    {
+      name: "∀ ∨ distribution",
+      stmt: "example : (∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x := by",
+      lines: ["intro hpq x", "cases hpq with", "| inl hp => left", "              exact hp x", "| inr hq => right", "              exact hq x"],
+      cat:   ["intro", "split", "build", "build", "build", "build"],
+      start: [{ t: "(∀ x, p x) ∨ (∀ x, q x) → ∀ x, p x ∨ q x" }],
+      startTerm: "_",
+      steps: [
+        { g: [{ h: ["hpq : (∀ x, p x) ∨ ∀ x, q x", "x : α"], n: [0, 1], t: "p x ∨ q x" }],
+          say: "Goal had two arrows (→ and the hidden one in ∀). intro takes both: one name per arrow.",
+          term: ["", "λhpq => λx =>", " _"] },
+        { g: [{ c: "inl", h: ["x : α", "hp : ∀ x, p x"], n: [1], t: "p x ∨ q x" },
+              { c: "inr", h: ["x : α", "hq : ∀ x, q x"], n: [1], t: "p x ∨ q x" }],
+          say: "cases splits the ∨ hypothesis. Now there are two goals, one per side. Same as Or.elim's two branches.",
+          term: ["λhpq => λx => ", "Or.elim hpq (λhp => _) (λhq => _)", ""] },
+        { g: [{ c: "inl", h: ["x : α", "hp : ∀ x, p x"], t: "p x" },
+              { c: "inr", h: ["x : α", "hq : ∀ x, q x"], t: "p x ∨ q x" }],
+          say: "Goal is ∨ and hp proves the left side. left picks it. No new λ here: ∨ is not an arrow.",
+          term: ["λhpq => λx => Or.elim hpq (λhp => ", "Or.inl _", ") (λhq => _)"] },
+        { g: [{ c: "inr", h: ["x : α", "hq : ∀ x, q x"], t: "p x ∨ q x" }],
+          say: "hp is a function. Call it with x: hp x : p x. exact closes the goal. One goal left.",
+          term: ["λhpq => λx => Or.elim hpq (λhp => Or.inl ", "(hp x)", ") (λhq => _)"] },
+        { g: [{ c: "inr", h: ["x : α", "hq : ∀ x, q x"], t: "q x" }],
+          say: "Mirror image: right picks the right side.",
+          term: ["λhpq => λx => Or.elim hpq (λhp => Or.inl (hp x)) (λhq => ", "Or.inr _", ")"] },
+        { g: [],
+          say: "Call hq with x. No goals left: the proof is done.",
+          term: ["λhpq => λx => Or.elim hpq (λhp => Or.inl (hp x)) (λhq => Or.inr ", "(hq x)", ")"] }
+      ]
+    },
+    {
+      name: "∃ ∧ r",
+      stmt: "example : (∃ x, p x ∧ r) ↔ (∃ x, p x) ∧ r := by",
+      lines: ["constructor", "· intro ⟨w, hp, hr⟩", "  exact ⟨⟨w, hp⟩, hr⟩", "· intro ⟨⟨w, hp⟩, hr⟩", "  exact ⟨w, hp, hr⟩"],
+      cat:   ["build", "intro", "build", "intro", "build"],
+      start: [{ t: "(∃ x, p x ∧ r) ↔ (∃ x, p x) ∧ r" }],
+      startTerm: "_",
+      steps: [
+        { g: [{ c: "mp", t: "(∃ x, p x ∧ r) → (∃ x, p x) ∧ r" }, { c: "mpr", t: "(∃ x, p x) ∧ r → ∃ x, p x ∧ r" }],
+          say: "Goal is ↔. constructor splits it into the two directions: mp (forward) and mpr (backward). The · bullets focus on one goal each.",
+          term: ["", "Iff.intro _ _", ""] },
+        { g: [{ c: "mp", h: ["w : α", "hp : p w", "hr : r"], n: [0, 1, 2], t: "(∃ x, p x) ∧ r" }, { c: "mpr", t: "(∃ x, p x) ∧ r → ∃ x, p x ∧ r" }],
+          say: "intro with a pattern: take the → argument and open the box in one move. Like your λ ⟨w, hw⟩.",
+          term: ["Iff.intro (", "λ ⟨w, hp, hr⟩ => _", ") _"] },
+        { g: [{ c: "mpr", t: "(∃ x, p x) ∧ r → ∃ x, p x ∧ r" }],
+          say: "exact takes a term. Your exact Ch04 answer works unchanged.",
+          term: ["Iff.intro (λ ⟨w, hp, hr⟩ => ", "⟨⟨w, hp⟩, hr⟩", ") _"] },
+        { g: [{ c: "mpr", h: ["w : α", "hp : p w", "hr : r"], n: [0, 1, 2], t: "∃ x, p x ∧ r" }],
+          say: "Nested pattern: the pair, and the box inside it, opened at once.",
+          term: ["Iff.intro (λ ⟨w, hp, hr⟩ => ⟨⟨w, hp⟩, hr⟩) (", "λ ⟨⟨w, hp⟩, hr⟩ => _", ")"] },
+        { g: [],
+          say: "Repack in the goal's shape. Done.",
+          term: ["Iff.intro (λ ⟨w, hp, hr⟩ => ⟨⟨w, hp⟩, hr⟩) (λ ⟨⟨w, hp⟩, hr⟩ => ", "⟨w, hp, hr⟩", ")"] }
+      ]
+    },
+    {
+      name: "∀ ↔ ¬∃¬ (by contradiction)",
+      stmt: "example : (∀ x, p x) ↔ ¬ (∃ x, ¬ p x) := by",
+      lines: ["constructor", "· intro h ⟨w, hnp⟩", "  exact hnp (h w)", "· intro h x", "  by_cases hp : p x", "  · exact hp", "  · exfalso", "    exact h ⟨x, hp⟩"],
+      cat:   ["build", "intro", "kill", "intro", "split", "build", "kill", "kill"],
+      start: [{ t: "(∀ x, p x) ↔ ¬∃ x, ¬p x" }],
+      startTerm: "_",
+      steps: [
+        { g: [{ c: "mp", t: "(∀ x, p x) → ¬∃ x, ¬p x" }, { c: "mpr", t: "(¬∃ x, ¬p x) → ∀ x, p x" }],
+          say: "↔, so constructor: two directions.",
+          term: ["", "Iff.intro _ _", ""] },
+        { g: [{ c: "mp", h: ["h : ∀ x, p x", "w : α", "hnp : ¬p w"], n: [0, 1, 2], t: "False" }, { c: "mpr", t: "(¬∃ x, ¬p x) → ∀ x, p x" }],
+          say: "intro sees through ¬ too (¬A is A → False). Two names: h for the →, the box ⟨w, hnp⟩ for the ¬. Goal becomes False.",
+          term: ["Iff.intro (", "λ h => λ ⟨w, hnp⟩ => _", ") _"] },
+        { g: [{ c: "mpr", t: "(¬∃ x, ¬p x) → ∀ x, p x" }],
+          say: "hnp is a function p w → False. Feed it h w. That's your absurd (h w) hnp, written shorter.",
+          term: ["Iff.intro (λ h => λ ⟨w, hnp⟩ => ", "hnp (h w)", ") _"] },
+        { g: [{ c: "mpr", h: ["h : ¬∃ x, ¬p x", "x : α"], n: [0, 1], t: "p x" }],
+          say: "Backward: one name for the →, one for the ∀. Goal p x, and no direct evidence for it.",
+          term: ["Iff.intro (λ h => λ ⟨w, hnp⟩ => hnp (h w)) (", "λ h => λ x => _", ")"] },
+        { g: [{ c: "pos", h: ["h : ¬∃ x, ¬p x", "x : α", "hp : p x"], n: [2], t: "p x" },
+              { c: "neg", h: ["h : ¬∃ x, ¬p x", "x : α", "hp : ¬p x"], n: [2], t: "p x" }],
+          say: "by_cases is em + Or.elim in one word. Two goals: hp : p x, or hp : ¬p x.",
+          term: ["… (λ h => λ x => ", "Or.elim (em (p x)) (λ hp => _) (λ hp => _)", ")"] },
+        { g: [{ c: "neg", h: ["h : ¬∃ x, ¬p x", "x : α", "hp : ¬p x"], t: "p x" }],
+          say: "pos case: hp is exactly the goal.",
+          term: ["… Or.elim (em (p x)) (λ hp => ", "hp", ") (λ hp => _)"] },
+        { g: [{ c: "neg", h: ["h : ¬∃ x, ¬p x", "x : α", "hp : ¬p x"], t: "False" }],
+          say: "exfalso: \"I'll prove False instead.\" From False anything follows. That's False.elim.",
+          term: ["… (λ hp => ", "False.elim _", ")"] },
+        { g: [],
+          say: "⟨x, hp⟩ is a counterexample box. h says none exists. h ⟨x, hp⟩ : False. Done.",
+          term: ["… (λ hp => False.elim ", "(h ⟨x, hp⟩)", ")"] }
+      ]
+    }
+  ];
+
+  var CATVAR = { intro: "--intro", build: "--build", split: "--split", kill: "--kill", eq: "--eq" };
+  var cur = 0, step = 0;
+
+  function lineHTML(text, cat) {
+    var m = text.match(/(intro|cases|left|right|exact|constructor|by_cases|exfalso)/);
+    var s = esc(text);
+    if (m) s = s.replace(m[1], '<span class="tk">' + m[1] + "</span>");
+    return s;
+  }
+
+  function renderTabs() {
+    var tabs = $("tabs");
+    tabs.innerHTML = "";
+    P.forEach(function (p, i) {
+      var b = document.createElement("button");
+      b.className = "tab"; b.type = "button"; b.id = "tab-" + i;
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", i === cur ? "true" : "false");
+      b.textContent = p.name;
+      b.addEventListener("click", function () { cur = i; step = 0; renderTabs(); renderStep(); });
+      tabs.appendChild(b);
+    });
+  }
+
+  function renderStep() {
+    var p = P[cur];
+    var sc = $("script");
+    var html = '<div class="stmt">' + esc(p.stmt) + "</div>";
+    p.lines.forEach(function (ln, i) {
+      var cls = i < step - 1 ? "past" : i === step - 1 ? "cur" : "future";
+      var c = "var(" + CATVAR[p.cat[i]] + ")";
+      html += '<div class="line ' + cls + '" data-i="' + (i + 1) + '" style="--c:' + c + '"><span class="n">' + (i + 1) + "</span><span>" + lineHTML("  " + ln, p.cat[i]) + "</span></div>";
+    });
+    sc.innerHTML = html;
+    sc.querySelectorAll(".line").forEach(function (el) {
+      el.addEventListener("click", function () { step = +el.getAttribute("data-i"); renderStep(); });
+    });
+
+    var goals = step === 0 ? p.start : p.steps[step - 1].g;
+    $("goals").innerHTML = renderGoals(goals, { ctx: true });
+    var gc = "";
+    for (var k = 0; k < goals.length; k++) gc += "<i></i>";
+    $("gcount").innerHTML = goals.length ? gc : "";
+    $("gcount").title = goals.length + " open goal" + (goals.length === 1 ? "" : "s");
+
+    if (step === 0) {
+      $("say").innerHTML = "<b>Start.</b> One goal: the whole statement. Press <b>Run next tactic</b>.";
+      $("twin").innerHTML = '<span class="tl">Term being built</span>' + esc(p.startTerm);
+    } else {
+      var s = p.steps[step - 1];
+      $("say").textContent = s.say;
+      var c = "var(" + CATVAR[p.cat[step - 1]] + ")";
+      $("twin").innerHTML = '<span class="tl">Term being built</span>' + esc(s.term[0]) + '<span class="hl" style="--c:' + c + '">' + esc(s.term[1]) + "</span>" + esc(s.term[2]);
+    }
+    var dots = "";
+    for (var d = 0; d <= p.steps.length; d++) dots += "<i" + (d <= step ? ' class="on"' : "") + "></i>";
+    $("dots").innerHTML = dots;
+    $("prev").disabled = step === 0;
+    $("next").disabled = step === p.steps.length;
+  }
+
+  $("prev").addEventListener("click", function () { if (step > 0) { step--; renderStep(); } });
+  $("next").addEventListener("click", function () { if (step < P[cur].steps.length) { step++; renderStep(); } });
+  $("reset").addEventListener("click", function () { step = 0; renderStep(); });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target.tagName;
+    if (t === "INPUT" || t === "TEXTAREA") return;
+    var r = $("stepper").getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) return;
+    if (e.key === "ArrowRight") $("next").click();
+    if (e.key === "ArrowLeft") $("prev").click();
+  });
+  renderTabs(); renderStep();
+
+  /* ---------- dictionary ---------- */
+  // [tactic, term twin, category, before (hyps..., ⊢ goal), after]
+  var D = [
+    ["intro h", "λ h =>", "intro", ["⊢A → B"], ["h : A", "⊢B"]],
+    ["intro x", "λ x =>", "intro", ["⊢∀ x, p x"], ["x : α", "⊢p x"]],
+    ["exact e", "e", "build", ["e : A", "⊢A"], null],
+    ["assumption", "(finds h)", "build", ["h : A", "⊢A"], null],
+    ["apply f", "f _", "build", ["f : A → B", "⊢B"], ["⊢A"]],
+    ["constructor", "⟨_, _⟩ · Iff.intro", "build", ["⊢A ∧ B"], ["⊢A", "⊢B"]],
+    ["left / right", "Or.inl / Or.inr", "build", ["⊢A ∨ B"], ["⊢A"]],
+    ["exists w", "⟨w, _⟩", "build", ["⊢∃ x, p x"], ["⊢p w"]],
+    ["cases h", "Or.elim h", "split", ["h : A ∨ B", "⊢C"], ["a : A  ⊢C", "b : B  ⊢C"]],
+    ["obtain ⟨w, hw⟩ := h", "let ⟨w, hw⟩ := h", "split", ["h : ∃ x, p x"], ["w : α", "hw : p w"]],
+    ["by_cases h : A", "Or.elim (em A)", "split", ["⊢C"], ["h : A  ⊢C", "h : ¬A  ⊢C"]],
+    ["have h : A := e", "have h : A := e", "split", ["⊢C"], ["h : A", "⊢C"]],
+    ["exfalso", "False.elim _", "kill", ["⊢C"], ["⊢False"]],
+    ["contradiction", "absurd h hn", "kill", ["h : A", "hn : ¬A", "⊢C"], null],
+    ["rfl", "rfl", "eq", ["⊢a = a"], null],
+    ["rw [h]", "h ▸ _", "eq", ["h : a = b", "⊢p a"], ["⊢p b"]],
+    ["simp", "(rewrites with lemmas)", "eq", ["⊢a + 0 = a"], null],
+    ["constructor <;> exact h", "t <;> s: run s on every new goal", "build", ["h : A", "⊢A ∧ A"], null]
+  ];
+  function miniLine(l) {
+    var i = l.indexOf("⊢");
+    if (i < 0) return esc(l);
+    return esc(l.slice(0, i)) + '<span class="t">' + esc(l.slice(i + 1)) + "</span>";
+  }
+  function miniG(lines) {
+    if (!lines) return '<div class="g ok">✓ no goals</div>';
+    return '<div class="g">' + lines.map(miniLine).join("\n") + "</div>";
+  }
+  $("dict").innerHTML = D.map(function (d) {
+    return '<div class="card c-' + d[2] + '"><div class="top"><span class="tac">' + esc(d[0]) + '</span><span class="was">' + esc(d[1]) + '</span></div><div class="mini">' + miniG(d[3]) + '<span class="arr">→</span>' + miniG(d[4]) + "</div></div>";
+  }).join("");
+
+  /* ---------- quiz ---------- */
+  var Q = [
+    { g: [{ h: ["h : ∀ x, p x ∧ q x"], t: "(∀ x, p x) ∧ (∀ x, q x)" }],
+      o: ["intro x", "constructor", "left", "exact h"], a: 1,
+      why: "Outermost symbol is ∧, not ∀. constructor first; each new goal is a ∀ and gets its own intro x. (Your extra-λ bug, in tactic form.)" },
+    { g: [{ h: ["hpq : ∀ x, p x → q x", "hp : ∀ x, p x"], t: "∀ x, q x" }],
+      o: ["exact hpq", "apply hp", "intro x", "constructor"], a: 2,
+      why: "∀ is a hidden arrow, so the goal still wants an intro. This is the 2-vs-3 λ moment." },
+    { g: [{ h: ["x : α", "hp : ∀ x, p x"], t: "p x ∨ q x" }],
+      o: ["left", "right", "intro hp", "cases hp"], a: 0,
+      why: "Goal is ∨ and hp proves the left side. left, then exact hp x. No intro: ∨ is not an arrow." },
+    { g: [{ h: ["h : ∃ x, p x ∧ r"], t: "r" }],
+      o: ["exact h", "intro w", "obtain ⟨w, hp, hr⟩ := h", "left"], a: 2,
+      why: "h is a sealed box. Open it first. Then exact hr." },
+    { g: [{ h: ["h : ¬∃ x, ¬p x", "x : α"], t: "p x" }],
+      o: ["exact h x", "by_cases hp : p x", "intro hp", "exact ⟨x, h⟩"], a: 1,
+      why: "No evidence for p x, and h is not a function from elements. Split on p x (classical). This is the one you just did." },
+    { g: [{ h: ["hr : r", "hnr : ¬r"], t: "p x" }],
+      o: ["exact hr", "contradiction", "intro h", "left"], a: 1,
+      why: "A fact and its negation: contradiction closes any goal. Same as absurd hr hnr." },
+    { g: [{ h: ["h : (∀ x, p x) ∨ (∀ x, q x)", "x : α"], t: "p x ∨ q x" }],
+      o: ["left", "cases h", "exact h x", "intro x"], a: 1,
+      why: "You can't pick left or right yet: you don't know which side h is. Split h first; then each case knows its side." },
+    { g: [{ h: ["a b : Nat", "h : a = b"], t: "b = a" }],
+      o: ["rfl", "rw [h]", "exact h", "constructor"], a: 1,
+      why: "rw [h] turns every a into b: the goal becomes b = b, and rw closes it with rfl automatically." },
+    { g: [{ h: ["h : ∀ x, p x", "w : α", "hnp : ¬p w"], t: "False" }],
+      o: ["exact hnp (h w)", "exact h w", "intro w", "left"], a: 0,
+      why: "hnp is a function p w → False. Call it with h w : p w." }
+  ];
+  var qi = 0, score = 0, answered = false;
+  function shuffle(n) {
+    var a = []; for (var i = 0; i < n; i++) a.push(i);
+    for (var j = n - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; }
+    return a;
+  }
+  function renderQ() {
+    var q = Q[qi]; answered = false;
+    $("qnum").textContent = (qi + 1) + " / " + Q.length;
+    $("qscore").textContent = "score " + score;
+    $("qgoal").innerHTML = renderGoals(q.g);
+    $("qwhy").hidden = true; $("qnext").hidden = true;
+    var opts = $("qopts"); opts.innerHTML = "";
+    shuffle(q.o.length).forEach(function (i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.id = "q" + qi + "o" + i;
+      b.textContent = q.o[i];
+      b.addEventListener("click", function () {
+        if (answered) return;
+        answered = true;
+        var ok = i === q.a;
+        if (ok) score++;
+        b.classList.add(ok ? "right" : "wrong");
+        if (!ok) { var r = $("q" + qi + "o" + q.a); if (r) r.classList.add("right"); }
+        $("qwhy").innerHTML = "<b>" + (ok ? "Yes. " : "Not quite. ") + "</b>" + esc(q.why);
+        $("qwhy").hidden = false;
+        $("qscore").textContent = "score " + score;
+        $("qnext").hidden = false;
+        $("qnext").textContent = qi === Q.length - 1 ? "Start over" : "Next goal →";
+      });
+      opts.appendChild(b);
+    });
+  }
+  $("qnext").addEventListener("click", function () {
+    if (qi === Q.length - 1) { qi = 0; score = 0; } else { qi++; }
+    renderQ();
+  });
+  renderQ();
+})();
+</script>
+</body>
+</html>

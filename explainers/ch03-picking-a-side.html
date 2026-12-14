@@ -1,0 +1,585 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Picking a Side in ∨</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column; the stepper is a three-pane "proof state" (context | goal tree | term) like Lean's infoview. */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --sunken: #eef1f6;
+  --fg: #18202d;
+  --muted: #5a6475;
+  --line: #d6dce6;
+  --left: #0b8576;
+  --left-soft: #d9f2ee;
+  --right: #b85a06;
+  --right-soft: #fbe9d6;
+  --accent: #2c56c9;
+  --good: #1d7f45;
+  --bad: #b8322a;
+  --bad-soft: #fbe3e0;
+  --font-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131a; --surface: #161b24; --sunken: #1c2330; --fg: #e4e8ef; --muted: #98a2b3;
+    --line: #2b3344; --left: #3cc3b1; --left-soft: #123b36; --right: #f0a14e; --right-soft: #43290f;
+    --accent: #85a2ff; --good: #5fd08f; --bad: #ff7f72; --bad-soft: #45201d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131a; --surface: #161b24; --sunken: #1c2330; --fg: #e4e8ef; --muted: #98a2b3;
+  --line: #2b3344; --left: #3cc3b1; --left-soft: #123b36; --right: #f0a14e; --right-soft: #43290f;
+  --accent: #85a2ff; --good: #5fd08f; --bad: #ff7f72; --bad-soft: #45201d; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+main { max-width: 980px; margin: 0 auto; display: grid; gap: 48px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 5vw, 2.9rem); letter-spacing: -0.02em; }
+h2 { font-size: 1.5rem; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-code); font-size: 0.92em; }
+.eyebrow { font-family: var(--font-code); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 16px; }
+.l { color: var(--left); font-weight: 600; }
+.r { color: var(--right); font-weight: 600; }
+
+/* intro */
+header { display: grid; gap: 14px; }
+.rule {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 8px;
+}
+.rule div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.rule b { font-family: var(--font-code); font-size: 1.05rem; display: block; }
+
+/* stepper */
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.stage-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.stage-head .goal { font-family: var(--font-code); font-size: 0.95rem; }
+.panes { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); }
+.pane { padding: 18px 20px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.pane + .pane { border-left: 1px solid var(--line); }
+.pane h3 { margin: 0; }
+.chips { display: grid; gap: 8px; }
+.chip {
+  font-family: var(--font-code); font-size: 0.92rem; padding: 7px 10px; border-radius: 8px; background: var(--sunken);
+  border: 1px solid var(--line); transition: opacity .35s, transform .35s, border-color .35s, background .35s;
+}
+.chip.sealed { border-style: dashed; border-color: var(--accent); background: transparent; }
+.chip.sealed::after { content: "  sealed box"; color: var(--accent); font-size: 0.78rem; }
+.chip.gone { opacity: 0.35; text-decoration: line-through; }
+.chip.new { animation: pop .45s ease; }
+.chip.case-q { border-color: var(--left); background: var(--left-soft); }
+.chip.case-r { border-color: var(--right); background: var(--right-soft); }
+@keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cases { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.case { font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); text-align: center; transition: all .3s; }
+.case.on-q { border-color: var(--left); color: var(--fg); background: var(--left-soft); font-weight: 600; }
+.case.on-r { border-color: var(--right); color: var(--fg); background: var(--right-soft); font-weight: 600; }
+.case.done { color: var(--good); border-color: var(--good); }
+
+svg { width: 100%; height: auto; display: block; max-width: 100%; }
+svg text { font-family: var(--font-code); fill: var(--fg); }
+.edge { stroke: var(--line); stroke-width: 3; fill: none; transition: stroke .4s, stroke-width .4s; }
+.edge.on-l { stroke: var(--left); stroke-width: 5; }
+.edge.on-r { stroke: var(--right); stroke-width: 5; }
+.node { fill: var(--sunken); stroke: var(--line); stroke-width: 2; }
+.leafbox { fill: var(--surface); stroke: var(--line); stroke-width: 2; transition: stroke .4s, fill .4s; }
+.leafbox.pick-l { stroke: var(--left); fill: var(--left-soft); }
+.leafbox.pick-r { stroke: var(--right); fill: var(--right-soft); }
+.leafbox.dim { opacity: .45; }
+.slot { fill: var(--sunken); stroke: var(--line); stroke-dasharray: 4 3; stroke-width: 1.5; transition: all .35s; }
+.slot.filled { stroke-dasharray: none; stroke: var(--good); }
+.slottext { font-size: 13px; fill: var(--muted); transition: fill .3s; }
+.slottext.filled { fill: var(--good); font-weight: 600; }
+.edgelabel { font-size: 13px; font-weight: 600; }
+.verdict { font-size: 13px; font-weight: 600; transition: opacity .3s; }
+.dot { fill: var(--accent); }
+
+.code-pane { border-top: 1px solid var(--line); background: var(--sunken); padding: 16px 20px; }
+pre { margin: 0; font-family: var(--font-code); font-size: 0.9rem; line-height: 1.55; overflow-x: auto; white-space: pre; }
+pre mark { background: transparent; color: var(--accent); font-weight: 600; border-bottom: 2px solid var(--accent); }
+pre .hole { color: var(--bad); font-weight: 600; }
+.caption { padding: 16px 20px; border-top: 1px solid var(--line); display: grid; gap: 6px; min-height: 108px; }
+.caption .step-no { font-family: var(--font-code); font-size: 0.78rem; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.caption .title { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); }
+button {
+  font: 600 0.92rem var(--font-body); padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+button:disabled { opacity: .4; cursor: default; }
+.progress { flex: 1; min-width: 120px; display: flex; gap: 4px; }
+.progress span { flex: 1; height: 5px; border-radius: 3px; background: var(--line); transition: background .3s; }
+.progress span.on { background: var(--accent); }
+
+/* quiz */
+.quiz { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.puzzle { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.puzzle .hold { font-family: var(--font-code); font-size: 0.9rem; }
+.puzzle .goalline { font-family: var(--font-code); font-size: 0.9rem; color: var(--muted); }
+.puzzle .leafhit { cursor: pointer; }
+.puzzle .leafhit:hover .leafbox { stroke: var(--accent); }
+.feedback { font-size: 0.92rem; padding: 10px 12px; border-radius: 8px; background: var(--sunken); display: grid; gap: 6px; min-height: 2.6em; }
+.feedback.ok { background: var(--left-soft); }
+.feedback.no { background: var(--bad-soft); }
+.feedback pre { font-size: 0.85rem; }
+
+/* mistakes */
+.mistakes { display: grid; gap: 14px; }
+.mistake { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 8px; min-width: 0; }
+.mistake h3 { margin: 0; font-size: 1.02rem; }
+.mistake pre { background: var(--sunken); padding: 10px 12px; border-radius: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+summary { cursor: pointer; font-weight: 600; }
+details pre { margin-top: 12px; }
+
+@media (max-width: 720px) {
+  .panes { grid-template-columns: 1fr; }
+  .pane + .pane { border-left: none; border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<main>
+  <header>
+    <span class="eyebrow">Theorem Proving in Lean 4 · Ch. 3 · distributivity</span>
+    <h1>Picking a side in ∨</h1>
+    <p>When the goal is an <code>∨</code>, you finish by choosing one side and building only that side. The trick is knowing <em>when</em> you can choose and <em>which</em> side to pick. This page walks through the forward direction of</p>
+    <p><code>p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r)</code></p>
+    <div class="rule">
+      <div><b class="l">Or.inl x</b>go <span class="l">left</span>: put <code>x</code> into the left side of the ∨</div>
+      <div><b class="r">Or.inr x</b>go <span class="r">right</span>: put <code>x</code> into the right side of the ∨</div>
+      <div><b>Which side?</b>The one you can actually build with the proofs you hold right now.</div>
+    </div>
+  </header>
+
+  <section aria-labelledby="walk-h">
+    <h2 id="walk-h">Step by step</h2>
+    <p>Press <b>Next</b> (or <b>Play</b>). The left pane is your context, the tree is the goal, and the code at the bottom grows as you go. Red <code class="mono">_</code> marks a hole that still needs filling.</p>
+    <div class="stage">
+      <div class="stage-head">
+        <span class="eyebrow">Proof state</span>
+        <span class="goal">⊢ (p ∧ q) ∨ (p ∧ r)</span>
+      </div>
+      <div class="panes">
+        <div class="pane">
+          <span class="eyebrow">What you hold</span>
+          <div class="chips" id="chips"></div>
+          <div class="cases" id="cases" hidden>
+            <div class="case" id="case-q">Case 1: got <b>q</b></div>
+            <div class="case" id="case-r">Case 2: got <b>r</b></div>
+          </div>
+        </div>
+        <div class="pane">
+          <span class="eyebrow">The goal as a tree</span>
+          <svg id="tree" viewBox="0 0 360 236" role="img" aria-label="Goal tree: the ∨ at the top splits into p ∧ q on the left and p ∧ r on the right">
+            <path id="eL" class="edge" d="M180 52 L92 142"/>
+            <path id="eR" class="edge" d="M180 52 L268 142"/>
+            <text class="edgelabel" x="96" y="92" fill="currentColor" style="fill:var(--left)">Or.inl</text>
+            <text class="edgelabel" x="222" y="92" style="fill:var(--right)">Or.inr</text>
+            <circle class="node" cx="180" cy="36" r="20"/>
+            <text x="180" y="42" text-anchor="middle" font-size="18" font-weight="600">∨</text>
+
+            <g id="leafL">
+              <rect id="boxL" class="leafbox" x="20" y="142" width="144" height="80" rx="12"/>
+              <text x="92" y="166" text-anchor="middle" font-size="15" font-weight="600">p ∧ q</text>
+              <rect id="sL0" class="slot" x="34" y="180" width="54" height="30" rx="6"/>
+              <rect id="sL1" class="slot" x="96" y="180" width="54" height="30" rx="6"/>
+              <text id="tL0" class="slottext" x="61" y="200" text-anchor="middle">p</text>
+              <text id="tL1" class="slottext" x="123" y="200" text-anchor="middle">q</text>
+              <text id="vL" class="verdict" x="92" y="134" text-anchor="middle" opacity="0"></text>
+            </g>
+            <g id="leafR">
+              <rect id="boxR" class="leafbox" x="196" y="142" width="144" height="80" rx="12"/>
+              <text x="268" y="166" text-anchor="middle" font-size="15" font-weight="600">p ∧ r</text>
+              <rect id="sR0" class="slot" x="210" y="180" width="54" height="30" rx="6"/>
+              <rect id="sR1" class="slot" x="272" y="180" width="54" height="30" rx="6"/>
+              <text id="tR0" class="slottext" x="237" y="200" text-anchor="middle">p</text>
+              <text id="tR1" class="slottext" x="299" y="200" text-anchor="middle">r</text>
+              <text id="vR" class="verdict" x="268" y="134" text-anchor="middle" opacity="0"></text>
+            </g>
+            <circle id="dot" class="dot" cx="180" cy="36" r="8" opacity="0"/>
+          </svg>
+        </div>
+      </div>
+      <div class="code-pane">
+        <span class="eyebrow">The proof term so far</span>
+        <pre id="code"></pre>
+      </div>
+      <div class="caption" aria-live="polite">
+        <span class="step-no" id="stepno"></span>
+        <span class="title" id="stitle"></span>
+        <p id="stext"></p>
+      </div>
+      <div class="controls">
+        <button id="back" type="button">Back</button>
+        <button id="next" type="button" class="primary">Next</button>
+        <button id="play" type="button">Play</button>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Your turn: click the leaf you can build</h2>
+    <p>Each card shows what you hold and the goal tree. Click the leaf you'd put your proof into. The card shows the path as <code>Or.inl</code> / <code>Or.inr</code> wraps, or the error Lean would give for a wrong pick. Remember: the outermost wrap is the first step down from the top.</p>
+    <div class="quiz" id="quiz"></div>
+  </section>
+
+  <section aria-labelledby="mis-h">
+    <h2 id="mis-h">Three ways it goes wrong</h2>
+    <div class="mistakes">
+      <div class="mistake">
+        <h3>Choosing a side before opening the box</h3>
+        <p>You hold <code>hqr : q ∨ r</code> and try to put it straight into a leaf. A leaf wants one concrete proof, not a sealed box, so no wrap can work.</p>
+        <pre>Or.inl ⟨hp, hqr⟩
+-- The argument hqr has type q ∨ r
+-- but is expected to have type q</pre>
+      </div>
+      <div class="mistake">
+        <h3>Building the pair before choosing a side</h3>
+        <p>The outermost symbol of the goal is <code>∨</code>, and <code>⟨_, _⟩</code> only builds things with one constructor. Choose the side first; the pair goes inside the wrap.</p>
+        <pre>⟨hp, hq⟩      -- at goal (p ∧ q) ∨ (p ∧ r)
+-- Invalid `⟨...⟩` notation: The expected type
+-- `p ∧ q ∨ p ∧ r` has more than one constructor</pre>
+      </div>
+      <div class="mistake">
+        <h3>Going the wrong way</h3>
+        <p>In the <code>q</code> case you write <code>Or.inr</code>. Now you're building <code>p ∧ r</code>, and the second slot wants an <code>r</code> you don't have. Lean names the slot it was trying to fill:</p>
+        <pre>Or.inr ⟨hp, hq⟩
+-- The argument hq has type q
+-- but is expected to have type r</pre>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="sol-h">
+    <h2 id="sol-h">The full solution</h2>
+    <details>
+      <summary>Show both directions (spoiler)</summary>
+<pre>example : p ∧ (q ∨ r) ↔ (p ∧ q) ∨ (p ∧ r) :=
+  Iff.intro
+    -- forward: open the box, then pick a side, then build the pair
+    (λ h₁ : p ∧ (q ∨ r) =>
+      have hp : p := h₁.left
+      have hqr : q ∨ r := h₁.right
+      Or.elim hqr
+        (λ hq => show (p ∧ q) ∨ (p ∧ r) from Or.inl ⟨hp, hq⟩)
+        (λ hr => show (p ∧ q) ∨ (p ∧ r) from Or.inr ⟨hp, hr⟩))
+    -- backward: open the box; the goal is a pair whose
+    -- right part is an ∨, so pick a side INSIDE the pair
+    (λ h₂ : (p ∧ q) ∨ (p ∧ r) =>
+      Or.elim h₂
+        (λ hpq : p ∧ q => ⟨hpq.left, Or.inl hpq.right⟩)
+        (λ hpr : p ∧ r => ⟨hpr.left, Or.inr hpr.right⟩))</pre>
+      <p style="margin-top:12px">Checked with Lean 4.35. In the backward direction the ∨ is the second slot of the pair, so <code>Or.inl</code> / <code>Or.inr</code> appear inside <code>⟨_, _⟩</code> instead of around it.</p>
+    </details>
+  </section>
+</main>
+
+<script>
+(function () {
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (id) => document.getElementById(id);
+  const H = '<span class="hole">_</span>';
+
+  const head = "(λ h₁ : p ∧ (q ∨ r) =>\n";
+  const haves = "  have hp : p := h₁.left\n  have hqr : q ∨ r := h₁.right\n";
+
+  const steps = [
+    { t: "Start: what do you hold?", x: "The goal is an ∨, so at the end you must pick one side. But you can only pick a side you can actually build. First look at what you have: h₁, a pair.",
+      chips: [["h₁ : p ∧ (q ∨ r)", ""]],
+      code: head + "  " + H + ")" },
+    { t: "Take the pair apart", x: "h₁ is an ∧, so .left and .right give you its two parts. The left part is a real proof of p. The right part is a sealed box: it holds a q or an r, and you can't tell which yet.",
+      chips: [["h₁ : p ∧ (q ∨ r)", "gone"], ["hp : p", "new"], ["hqr : q ∨ r", "sealed new"]],
+      code: head + "<mark>" + haves + "</mark>  " + H + ")" },
+    { t: "Can you pick a side yet?", x: "The left leaf needs p and q. The right leaf needs p and r. You have p for both, but whether you have q or r is locked inside hqr. Any choice now would be a guess, so you can't pick yet.",
+      chips: [["hp : p", ""], ["hqr : q ∨ r", "sealed"]], verdict: { L: ["? needs q", "muted"], R: ["? needs r", "muted"] },
+      code: head + haves + "  " + H + ")" },
+    { t: "Open the box", x: "Or.elim splits the proof into two cases: one where the box held a q, one where it held an r. In each case you hold something concrete, so the choice stops being a guess.",
+      chips: [["hp : p", ""], ["hqr : q ∨ r", "gone"]], cases: true,
+      code: head + haves + "  <mark>Or.elim hqr\n    (λ hq => " + H + ")\n    (λ hr => " + H + ")</mark>)" },
+    { t: "Case 1: you got q", x: "Now you hold p and q. Check each leaf: the left one, p ∧ q, has everything it needs. The right one, p ∧ r, is missing r. So only the left side can be built.",
+      chips: [["hp : p", ""], ["hq : q", "case-q new"]], cases: "q",
+      verdict: { L: ["✓ have p, q", "good"], R: ["✗ no r", "bad"] }, dim: "R",
+      code: head + haves + "  Or.elim hqr\n    (λ hq => " + H + ")\n    (λ hr => _)" + ")" },
+    { t: "Go left with Or.inl", x: "The leaf you can build is on the left, so you choose the left side: Or.inl. Follow the path from the top of the tree down to that leaf.",
+      chips: [["hp : p", ""], ["hq : q", "case-q"]], cases: "q", go: "L", pick: "L",
+      code: head + haves + "  Or.elim hqr\n    (λ hq => <mark>Or.inl</mark> " + H + ")\n    (λ hr => _)" + ")" },
+    { t: "Build the pair inside", x: "Inside the wrap, the goal is just p ∧ q: a pair. Build it with ⟨_, _⟩. The first slot needs p, which is hp. The second needs q, which is hq. Case 1 is done.",
+      chips: [["hp : p", ""], ["hq : q", "case-q"]], cases: "q", pick: "L", edge: "L", fill: "L",
+      code: head + haves + "  Or.elim hqr\n    (λ hq => Or.inl <mark>⟨hp, hq⟩</mark>)\n    (λ hr => " + H + ")" + ")" },
+    { t: "Case 2: you got r", x: "Same check with p and r in hand. The left leaf is missing q, but the right leaf, p ∧ r, is complete. So this time only the right side works.",
+      chips: [["hp : p", ""], ["hr : r", "case-r new"]], cases: "r", doneQ: true,
+      verdict: { L: ["✗ no q", "bad"], R: ["✓ have p, r", "good"] }, dim: "L",
+      code: head + haves + "  Or.elim hqr\n    (λ hq => Or.inl ⟨hp, hq⟩)\n    (λ hr => " + H + ")" + ")" },
+    { t: "Go right with Or.inr", x: "The buildable leaf is on the right, so the wrap is Or.inr.",
+      chips: [["hp : p", ""], ["hr : r", "case-r"]], cases: "r", doneQ: true, go: "R", pick: "R",
+      code: head + haves + "  Or.elim hqr\n    (λ hq => Or.inl ⟨hp, hq⟩)\n    (λ hr => <mark>Or.inr</mark> " + H + "))" },
+    { t: "Build the pair, and you're done", x: "Inside, build p ∧ r with ⟨hp, hr⟩. Both cases are filled, so the forward direction is complete. The pattern: open the box, check which leaf you can build, wrap toward it, then build what's inside.",
+      chips: [["hp : p", ""], ["hr : r", "case-r"]], cases: "r", doneQ: true, doneR: true, pick: "R", edge: "R", fill: "R",
+      code: head + haves + "  Or.elim hqr\n    (λ hq => Or.inl ⟨hp, hq⟩)\n    (λ hr => Or.inr <mark>⟨hp, hr⟩</mark>))" },
+  ];
+
+  const progress = $("progress");
+  steps.forEach(() => progress.appendChild(document.createElement("span")));
+
+  let i = 0, timer = null, anim = null;
+
+  function moveDot(side) {
+    const dot = $("dot");
+    const to = side === "L" ? [92, 142] : [268, 142];
+    if (anim) cancelAnimationFrame(anim);
+    dot.setAttribute("opacity", "1");
+    if (reduce) { dot.setAttribute("cx", to[0]); dot.setAttribute("cy", to[1]); return; }
+    const from = [180, 36], dur = 900, t0 = performance.now();
+    const tick = (now) => {
+      let k = Math.min(1, (now - t0) / dur); k = 1 - Math.pow(1 - k, 3);
+      dot.setAttribute("cx", from[0] + (to[0] - from[0]) * k);
+      dot.setAttribute("cy", from[1] + (to[1] - from[1]) * k);
+      if (k < 1) anim = requestAnimationFrame(tick);
+    };
+    dot.setAttribute("cx", from[0]); dot.setAttribute("cy", from[1]);
+    anim = requestAnimationFrame(tick);
+  }
+
+  function render() {
+    const s = steps[i];
+    $("stepno").textContent = "Step " + (i + 1) + " of " + steps.length;
+    $("stitle").textContent = s.t;
+    $("stext").textContent = s.x;
+    $("code").innerHTML = s.code;
+
+    const chips = $("chips"); chips.innerHTML = "";
+    s.chips.forEach(([txt, cls]) => {
+      const d = document.createElement("div");
+      d.className = "chip " + cls; d.textContent = txt; chips.appendChild(d);
+    });
+
+    $("cases").hidden = !s.cases;
+    $("case-q").className = "case" + (s.cases === "q" ? " on-q" : s.doneQ ? " done" : "");
+    $("case-r").className = "case" + (s.cases === "r" ? " on-r" : s.doneR ? " done" : "");
+    $("case-q").innerHTML = "Case 1: got <b>q</b>" + (s.doneQ ? " ✓" : "");
+    $("case-r").innerHTML = "Case 2: got <b>r</b>" + (s.doneR ? " ✓" : "");
+
+    ["L", "R"].forEach((side) => {
+      const v = $("v" + side), info = s.verdict && s.verdict[side];
+      v.setAttribute("opacity", info ? "1" : "0");
+      if (info) {
+        v.textContent = info[0];
+        v.style.fill = info[1] === "good" ? "var(--good)" : info[1] === "bad" ? "var(--bad)" : "var(--muted)";
+      }
+      const box = $("box" + side);
+      box.setAttribute("class", "leafbox" +
+        (s.pick === side ? (side === "L" ? " pick-l" : " pick-r") : "") +
+        ((s.dim === side || (s.pick && s.pick !== side)) ? " dim" : ""));
+      $("e" + side).setAttribute("class", "edge" + ((s.go === side || s.edge === side) ? (side === "L" ? " on-l" : " on-r") : ""));
+    });
+
+    const fills = { L: ["hp", "hq"], R: ["hp", "hr"] }, base = { L: ["p", "q"], R: ["p", "r"] };
+    ["L", "R"].forEach((side) => [0, 1].forEach((n) => {
+      const filled = s.fill === side || (side === "L" && i >= 6);
+      const shown = filled && (side === s.fill || (side === "L" && s.cases !== "r") );
+      const on = s.fill === side;
+      $("s" + side + n).setAttribute("class", "slot" + (on ? " filled" : ""));
+      const t = $("t" + side + n);
+      t.textContent = on ? fills[side][n] : base[side][n];
+      t.setAttribute("class", "slottext" + (on ? " filled" : ""));
+    }));
+
+    const dot = $("dot");
+    if (s.go) moveDot(s.go);
+    else if (s.edge) { dot.setAttribute("opacity", "1"); dot.setAttribute("cx", s.edge === "L" ? 92 : 268); dot.setAttribute("cy", 142); }
+    else dot.setAttribute("opacity", "0");
+
+    [...progress.children].forEach((el, k) => el.classList.toggle("on", k <= i));
+    $("back").disabled = i === 0;
+    $("next").disabled = i === steps.length - 1;
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = null; $("play").textContent = "Play"; } }
+  $("next").addEventListener("click", () => { stop(); if (i < steps.length - 1) { i++; render(); } });
+  $("back").addEventListener("click", () => { stop(); if (i > 0) { i--; render(); } });
+  $("play").addEventListener("click", () => {
+    if (timer) { stop(); return; }
+    if (i === steps.length - 1) i = 0;
+    render();
+    $("play").textContent = "Pause";
+    timer = setInterval(() => {
+      if (i >= steps.length - 1) { stop(); return; }
+      i++; render();
+    }, 4200);
+  });
+  render();
+
+  /* ---------- quiz ---------- */
+  const or = (a, b) => ({ or: [a, b] });
+  const leaf = (label, needs) => ({ label, needs });
+  const puzzles = [
+    { hold: ["q"], goal: "p ∨ q", tree: or(leaf("p", ["p"]), leaf("q", ["q"])) },
+    { hold: ["p", "r"], goal: "(p ∧ q) ∨ (p ∧ r)", tree: or(leaf("p ∧ q", ["p", "q"]), leaf("p ∧ r", ["p", "r"])) },
+    { hold: ["q"], goal: "(p ∨ q) ∨ r", tree: or(or(leaf("p", ["p"]), leaf("q", ["q"])), leaf("r", ["r"])) },
+    { hold: ["r"], goal: "p ∨ (q ∨ r)", tree: or(leaf("p", ["p"]), or(leaf("q", ["q"]), leaf("r", ["r"]))) },
+  ];
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, text) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  };
+
+  function layout(tree) {
+    const leaves = [], nodes = [];
+    let maxDepth = 0;
+    (function walk(n, depth, path) {
+      maxDepth = Math.max(maxDepth, depth);
+      if (n.or) {
+        const item = { n, depth, path, kids: [] };
+        nodes.push(item);
+        item.kids = [walk(n.or[0], depth + 1, path.concat("inl")), walk(n.or[1], depth + 1, path.concat("inr"))];
+        return item;
+      }
+      const item = { n, depth, path, leaf: true };
+      leaves.push(item); nodes.push(item);
+      return item;
+    })(tree, 0, []);
+    const W = 340, gap = W / leaves.length;
+    leaves.forEach((lf, k) => { lf.x = 10 + gap * (k + 0.5); });
+    (function setX(item) {
+      if (item.leaf) return item.x;
+      item.x = (setX(item.kids[0]) + setX(item.kids[1])) / 2;
+      return item.x;
+    })(nodes[0]);
+    nodes.forEach((it) => { it.y = 32 + it.depth * 84; });
+    return { nodes, leaves, height: 32 + maxDepth * 84 + 52 };
+  }
+
+  const leafTerm = (needs) => needs.length === 1 ? "h" + needs[0] : "⟨" + needs.map((a) => "h" + a).join(", ") + "⟩";
+  function wrap(path, term) {
+    let t = term;
+    for (let k = path.length - 1; k >= 0; k--) {
+      const paren = /\s/.test(t) && !t.startsWith("⟨");
+      t = "Or." + path[k] + " " + (paren ? "(" + t + ")" : t);
+    }
+    return t;
+  }
+
+  puzzles.forEach((pz, idx) => {
+    const card = document.createElement("div");
+    card.className = "puzzle";
+    card.innerHTML =
+      '<span class="eyebrow">Puzzle ' + (idx + 1) + '</span>' +
+      '<div class="hold">You hold: ' + pz.hold.map((a) => "h" + a + " : " + a).join(", ") + '</div>' +
+      '<div class="goalline">⊢ ' + pz.goal + '</div>';
+    const L = layout(pz.tree);
+    const svg = el("svg", { viewBox: "0 0 360 " + L.height, role: "img", "aria-label": "Goal tree for " + pz.goal });
+    const edgeEls = new Map();
+    L.nodes.forEach((it) => {
+      if (it.leaf) return;
+      it.kids.forEach((kid, side) => {
+        const line = el("path", { class: "edge", d: "M" + it.x + " " + (it.y + 16) + " L" + kid.x + " " + (kid.y - (kid.leaf ? 18 : 16)) });
+        svg.appendChild(line);
+        edgeEls.set(kid, { line, side });
+        const mx = (it.x + kid.x) / 2 + (side === 0 ? -16 : 16), my = (it.y + kid.y) / 2;
+        const lab = el("text", { class: "edgelabel", x: mx, y: my, "text-anchor": side === 0 ? "end" : "start" }, side === 0 ? "inl" : "inr");
+        lab.style.fill = side === 0 ? "var(--left)" : "var(--right)";
+        svg.appendChild(lab);
+      });
+    });
+    L.nodes.forEach((it) => {
+      if (!it.leaf) {
+        svg.appendChild(el("circle", { class: "node", cx: it.x, cy: it.y, r: 16 }));
+        svg.appendChild(el("text", { x: it.x, y: it.y + 6, "text-anchor": "middle", "font-size": 16, "font-weight": 600 }, "∨"));
+      }
+    });
+    const dot = el("circle", { class: "dot", cx: L.nodes[0].x, cy: L.nodes[0].y, r: 7, opacity: 0 });
+    const fb = document.createElement("div");
+    fb.className = "feedback";
+    fb.textContent = "Click a leaf.";
+    L.leaves.forEach((lf) => {
+      const w = Math.max(56, lf.n.label.length * 10 + 20);
+      const g = el("g", { class: "leafhit", tabindex: 0, role: "button", "aria-label": "Put your proof into " + lf.n.label });
+      const box = el("rect", { class: "leafbox", x: lf.x - w / 2, y: lf.y - 18, width: w, height: 36, rx: 10 });
+      g.appendChild(box);
+      g.appendChild(el("text", { x: lf.x, y: lf.y + 5, "text-anchor": "middle", "font-size": 15, "font-weight": 600 }, lf.n.label));
+      const choose = () => pick(lf, box);
+      g.addEventListener("click", choose);
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } });
+      svg.appendChild(g);
+      lf.box = box;
+    });
+    svg.appendChild(dot);
+    card.appendChild(svg);
+    card.appendChild(fb);
+    document.getElementById("quiz").appendChild(card);
+
+    function chain(lf) {
+      const out = [];
+      let cur = lf;
+      while (edgeEls.has(cur)) {
+        out.unshift(cur);
+        cur = L.nodes.find((n) => n.kids && n.kids.includes(cur));
+      }
+      return out;
+    }
+
+    function pick(lf) {
+      L.leaves.forEach((o) => o.box.setAttribute("class", "leafbox"));
+      edgeEls.forEach(({ line }) => line.setAttribute("class", "edge"));
+      const missing = lf.n.needs.filter((a) => !pz.hold.includes(a));
+      const path = lf.path;
+      const pathTxt = path.map((d) => d === "inl" ? "left" : "right").join(", then ");
+      if (missing.length === 0) {
+        lf.box.setAttribute("class", "leafbox " + (path[0] === "inl" ? "pick-l" : "pick-r"));
+        const seq = chain(lf);
+        seq.forEach((kid) => { const e = edgeEls.get(kid); e.line.setAttribute("class", "edge " + (e.side === 0 ? "on-l" : "on-r")); });
+        animatePath(seq);
+        fb.className = "feedback ok";
+        fb.innerHTML = "<span>Yes. The path is <b>" + pathTxt + "</b>, so the wraps are:</span><pre>" + wrap(path, leafTerm(lf.n.needs)) + "</pre>";
+      } else {
+        lf.box.setAttribute("class", "leafbox dim");
+        dot.setAttribute("opacity", 0);
+        const spare = pz.hold.find((a) => !lf.n.needs.includes(a)) || pz.hold[0];
+        fb.className = "feedback no";
+        fb.innerHTML = "<span>That leaf needs a proof of <b>" + missing.join(", ") + "</b>, which you don't hold. Lean would stop with:</span><pre>The argument h" + spare + " has type " + spare + "\nbut is expected to have type " + missing[0] + "</pre>";
+      }
+    }
+
+    function animatePath(seq) {
+      const pts = [[L.nodes[0].x, L.nodes[0].y]].concat(seq.map((k) => [k.x, k.y]));
+      dot.setAttribute("opacity", 1);
+      if (reduce) { const last = pts[pts.length - 1]; dot.setAttribute("cx", last[0]); dot.setAttribute("cy", last[1]); return; }
+      const per = 650, t0 = performance.now();
+      const tick = (now) => {
+        const total = (now - t0) / per;
+        const seg = Math.min(Math.floor(total), pts.length - 2);
+        let k = Math.min(1, total - seg); k = 1 - Math.pow(1 - k, 3);
+        const a = pts[seg], b = pts[seg + 1];
+        dot.setAttribute("cx", a[0] + (b[0] - a[0]) * k);
+        dot.setAttribute("cy", a[1] + (b[1] - a[1]) * k);
+        if (total < pts.length - 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  });
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean explainers</title>
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#f4f6f8, #10151b); --card: light-dark(#ffffff, #18202a); --ink: light-dark(#16202b, #e4e9ef); --muted: light-dark(#5b6877, #94a2b1); --line: light-dark(#d3dae2, #2b3643); --accent: light-dark(#3858c4, #8099f3); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "IBM Plex Sans", system-ui, sans-serif; padding: 32px max(16px, 4vw) 64px; }
+main { max-width: 820px; margin: 0 auto; }
+h1 { font-size: 2.2rem; line-height: 1.05; margin: 0 0 6px; }
+p.lead { color: var(--muted); margin: 0 0 28px; }
+h2 { font-size: 1rem; color: var(--muted); margin: 28px 0 10px; font-weight: 600; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+a { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: var(--ink); text-decoration: none; }
+a:hover, a:focus-visible { border-color: var(--accent); outline: none; }
+a b { display: block; color: var(--accent); }
+a span { color: var(--muted); font-size: 0.92rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Lean explainers</h1>
+<p class="lead">Interactive pages for Theorem Proving in Lean 4, one folder, open in any browser.</p>
+
+<h2>Chapter 2 · Dependent type theory</h2>
+<ul>
+  <li><a href="ch02-type-theory-for-engineers.html"><b>Type Theory for Engineers</b><span>Types, terms and universes from a programmer's angle.</span></a></li>
+  <li><a href="ch02-dependent-pairs.html"><b>Dependent Pairs in Lean</b><span>Σ types: pairs whose second part depends on the first.</span></a></li>
+  <li><a href="ch02-namespace-vs-section.html"><b>Namespace vs Section</b><span>What each one scopes, and when to use which.</span></a></li>
+</ul>
+
+<h2>Chapter 3 · Propositions and proofs</h2>
+<ul>
+  <li><a href="ch03-picking-a-side.html"><b>Picking a Side in ∨</b><span>Or.inl, Or.inr, Or.elim, and when you need em.</span></a></li>
+</ul>
+
+<h2>Chapter 4 · Quantifiers and equality</h2>
+<ul>
+  <li><a href="ch04-quantifiers.html"><b>Quantifier Lab</b><span>∀ as a function, ∃ as a sealed box, the equality toolkit, calc.</span></a></li>
+</ul>
+
+<h2>Chapter 5 · Tactics</h2>
+<ul>
+  <li><a href="ch05-tactics.html"><b>Tactic Workbench</b><span>The intuitions that carry over, a tactic stepper on your own proofs, a decision board, a dictionary and a quiz.</span></a></li>
+</ul>
+</main>
+</body>
+</html>
