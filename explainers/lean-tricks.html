@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make Lean find the proof</title>
+<meta name="claude:search" content="A field guide to well-known Lean 4 and Mathlib tricks for getting the compiler to help you write proofs: search tactics like exact?, apply?, rw?, simp?, hint and aesop?, automatic closers like omega, decide, grind, simp, linarith and ring, lookup commands like #check and #loogle, counterexample search with plausible, and Emacs keys. Every example shows real Lean output. Styled like a transit map with code panels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e8ebef);--muted:light-dark(#5a6470,#9aa5b1);
+  --line:light-dark(#dde2e8,#272e38);--sunk:light-dark(#f3f5f8,#161b22);
+  --red:#e6261f;--blue:light-dark(#0a5cff,#5b93ff);--amber:#ffb400;--green:light-dark(#00a05a,#2cc47e);
+  --mono:"JetBrains Mono",ui-monospace,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:var(--mono);font-size:.92em}
+html{scroll-padding-top:72px}
+main{max-width:1180px;margin:0 auto;padding:28px max(16px,4vw) 72px}
+h1{font-weight:800;font-size:clamp(34px,5.5vw,52px);line-height:1.05;margin:0 0 10px}
+.lead{color:var(--muted);margin:0;max-width:60ch;font-size:17px}
+h2{font-weight:800;font-size:28px;line-height:1.1;margin:64px 0 6px;display:flex;gap:12px;align-items:center}
+h2 i{width:18px;height:18px;border-radius:50%;border:5px solid var(--c);flex:none}
+h2+p{color:var(--muted);margin:0 0 20px;max-width:66ch}
+pre{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;font:13.5px/1.5 var(--mono)}
+.c{color:var(--muted)}.ok{color:var(--green);font-weight:600}.no{color:var(--red);font-weight:600}.q{color:var(--blue);font-weight:600}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 0}
+nav a{color:var(--ink);text-decoration:none;border:2px solid var(--c);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--c);color:#fff;outline:none}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
+.flow{display:grid;gap:0}
+.flow .box{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.flow .hd{font-weight:600;font-size:13px;color:var(--muted);padding:7px 12px;border-bottom:1px solid var(--line);background:var(--sunk)}
+.flow pre{border:0;border-radius:0;background:transparent;font-size:14.5px}
+.flow .link{height:34px;margin-left:30px;border-left:10px solid var(--c);position:relative}
+.flow .link span{position:absolute;left:16px;top:7px;font-weight:600;font-size:14px;color:var(--muted)}
+.try{background:color-mix(in srgb,var(--green) 12%,var(--bg))}
+.steps{display:grid;gap:10px;margin-top:22px;counter-reset:s}
+.steps div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
+.steps div::before{counter-increment:s;content:counter(s);width:32px;height:32px;border-radius:50%;border:5px solid var(--blue);display:grid;place-items:center;font-weight:800;font-size:14px}
+.steps b{display:block}
+.steps span{color:var(--muted)}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.card{border-top:6px solid var(--c);padding:12px 0 0;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font:600 19px var(--mono);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.tag{font:600 12px Figtree,sans-serif;border-radius:999px;padding:2px 9px;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
+.tag.m{color:var(--ink);border-color:var(--amber);background:color-mix(in srgb,var(--amber) 18%,var(--bg))}
+.card p{margin:0}
+.card .use{color:var(--muted);font-size:15px}
+
+/* closers table */
+table{border-collapse:collapse;width:100%}td,th{text-align:start;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--muted);font-weight:600}
+td:first-child{white-space:nowrap}
+td code.big{font-size:15px;font-weight:600;color:var(--blue)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--muted);font-size:13px}.stack td:empty{display:none}}
+
+/* keys */
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px 24px}
+.keys div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline}
+kbd{font:600 14px var(--mono);background:var(--sunk);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.warn{display:grid;gap:14px}
+.warn article{border-left:6px solid var(--c);padding:2px 0 2px 16px}
+.warn h3{margin:0 0 6px;font-size:18px}.warn p{margin:0 0 8px}
+footer{margin-top:56px;color:var(--muted);font-size:14px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+
+<section class="hero">
+  <div>
+    <h1>Make Lean find the proof</h1>
+    <p class="lead">Lean comes with tactics that search for a proof and tell you what they found. Ask, read what came back, then make it yours. Every output on this page is real, from your Lean 4.35 and Mathlib setup.</p>
+    <div class="steps">
+      <div><p style="margin:0"><b>Ask</b><span>Put a <code>?</code> tactic where you are stuck.</span></p></div>
+      <div><p style="margin:0"><b>Read “Try this”</b><span>Lean shows the proof it found. Click it to paste it in.</span></p></div>
+      <div><p style="margin:0"><b>Understand it</b><span>Look up every name with <code>#check</code>. Could you have written it yourself?</span></p></div>
+    </div>
+  </div>
+  <div class="flow" style="--c:var(--green)">
+    <div class="box"><div class="hd">you write</div>
+<pre>example (hpq : p → q) (hqr : q → r) (hp : p) : r := by
+  <span class="q">exact?</span></pre></div>
+    <div class="link"><span>Lean searches the library and your hypotheses</span></div>
+    <div class="box try"><div class="hd">Lean answers</div>
+<pre>Try this:
+  [apply] <span class="ok">exact (hqr ∘ hpq) hp</span></pre></div>
+    <div class="link"><span>∘ is function composition: hqr after hpq</span></div>
+    <div class="box"><div class="hd">same proof, the way you'd write it</div>
+<pre>  exact hqr (hpq hp)</pre></div>
+  </div>
+</section>
+
+<nav>
+  <a href="#ask" style="--c:var(--green)">Ask for a proof</a>
+  <a href="#close" style="--c:var(--blue)">Close it automatically</a>
+  <a href="#look" style="--c:var(--amber)">Look things up</a>
+  <a href="#refute" style="--c:var(--red)">Find counterexamples</a>
+  <a href="#emacs" style="--c:var(--blue)">Emacs keys</a>
+  <a href="#careful" style="--c:var(--red)">Use them well</a>
+</nav>
+
+<section id="ask">
+<h2 style="--c:var(--green)"><i></i>Ask for a proof: the ? tactics</h2>
+<p>Each one searches and prints <code>Try this:</code> with the tactic it found. In Emacs, apply the suggestion with a code action (see Emacs keys).</p>
+<div class="grid" id="askGrid"></div>
+</section>
+
+<section id="close">
+<h2 style="--c:var(--blue)"><i></i>Close it automatically: pick by goal shape</h2>
+<p>These don't print anything when they work: they just close the goal. Pick one by what the goal looks like. Tagged Mathlib ones need <code>import Mathlib</code> at the top of the file.</p>
+<table class="stack">
+  <thead><tr><th>tactic</th><th>goal looks like</th><th>example that works</th><th>needs</th></tr></thead>
+  <tbody id="closeRows"></tbody>
+</table>
+</section>
+
+<section id="look">
+<h2 style="--c:var(--amber)"><i></i>Look things up</h2>
+<p>Commands start with <code>#</code> and go outside a proof. Tactics like <code>trace_state</code> go inside one.</p>
+<div class="grid" id="lookGrid"></div>
+</section>
+
+<section id="refute">
+<h2 style="--c:var(--red)"><i></i>Find counterexamples before you try</h2>
+<p>In Chapter 4 you proved by hand that some statements are false, with your <code>IsT</code>/<code>IsF</code> Bool examples. <code>plausible</code> tests a statement on random values and tells you if one breaks it.</p>
+<div class="grid">
+  <div class="card" style="--c:var(--red)">
+    <h3>plausible <span class="tag m">Mathlib</span></h3>
+<pre>example (n : ℕ) : n * n ≥ n + 1 := by <span class="q">plausible</span></pre>
+<pre>Found a counter-example!
+<span class="no">n := 0</span>
+issue: 1 ≤ 0 does not hold</pre>
+    <p class="use">When it finds nothing, that's not a proof: it only means no counterexample turned up in its random tests.</p>
+  </div>
+  <div class="card" style="--c:var(--red)">
+    <h3>decide, for finite cases <span class="tag">core</span></h3>
+<pre>example : ∀ n : Fin 5, n.val &lt; 5 := by <span class="ok">decide</span>
+example (n : ℕ) : n + 1 &gt; n := by <span class="no">decide</span></pre>
+<pre>failed to synthesize
+  Decidable (∀ (n : ℕ), n + 1 &gt; n)</pre>
+    <p class="use">decide checks every case, so it only works when there are finitely many (Bool, Fin n, concrete numbers). ℕ has infinitely many values, so use omega there.</p>
+  </div>
+</div>
+</section>
+
+<section id="emacs">
+<h2 style="--c:var(--blue)"><i></i>Emacs keys (lean4-mode)</h2>
+<p>From your installed lean4-mode and lsp-mode.</p>
+<div class="keys" id="keys"></div>
+</section>
+
+<section id="careful">
+<h2 style="--c:var(--red)"><i></i>Use them well</h2>
+<p>These tactics can do the exercise for you. For learning, the order matters.</p>
+<div class="warn">
+  <article style="--c:var(--amber)">
+    <h3>Try first, ask second</h3>
+    <p>Use the route from the cheat sheet first. If you're stuck, use <code>exact?</code>, then read the answer and rewrite it in your own words. The Chapter 5 exercises are about learning the tactics, and <code>exact?</code> skips that part.</p>
+  </article>
+  <article style="--c:var(--red)">
+    <h3>apply? floods you when it can't finish</h3>
+    <p>With only <code>hqr : q → r</code> and goal <code>r</code>, it printed over 30 partial suggestions from the library (<code>Classical.choice</code>, <code>False.elim</code>, <code>bif … then … else</code>…) instead of the obvious <code>apply hqr</code>. For your own hypotheses, the route is faster: which name ends in the goal?</p>
+  </article>
+  <article style="--c:var(--blue)">
+    <h3>Don't leave ? tactics in finished files</h3>
+    <p>They search on every recompile, which is slow, and their answers can change when Mathlib updates. Paste in the <code>Try this</code> result, or use <code>simp? says simp only […]</code>, which checks the saved answer still holds.</p>
+  </article>
+  <article style="--c:var(--green)">
+    <h3>Turn simp into simp only</h3>
+    <p><code>simp?</code> shows which lemmas simp used. <code>simp only [List.append_nil]</code> tells you <em>why</em> the goal closed, and it won't break when someone adds new simp lemmas.</p>
+  </article>
+  <article style="--c:var(--amber)">
+    <h3>Import Mathlib only where you need it</h3>
+    <p>Your <code>TPIL/</code> files don't import Mathlib, and the core tactics on this page (tagged core) work there. Adding <code>import Mathlib</code> makes the file take about a minute to load the first time.</p>
+  </article>
+</div>
+</section>
+
+<footer>Checked with Lean 4.35.0 and Mathlib v4.35.0. <code>#loogle</code> needs internet. Mathlib renamed <code>push_neg</code> to <code>push Not</code>; the old name still works but gives a warning.</footer>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const tag=m=>m?'<span class="tag m">Mathlib</span>':'<span class="tag">core</span>';
+
+const ask=[
+  ["exact?",0,"Finds one term that closes the goal, using the library and your hypotheses.",
+   "example (a b : Nat) : a + b = b + a := by\n  exact?","Try this:\n  [apply] exact Nat.add_comm a b","Best first try. Teaches you lemma names like Nat.add_comm."],
+  ["exact? using h",0,"Same as exact?, but the answer must use h.",
+   "example (a b : ℕ) (h : a + 1 ≤ b) : a < b := by\n  exact? using h","Try this:\n  [apply] exact Nat.lt_of_succ_le h","Use it when there are many hypotheses and you know which one matters."],
+  ["apply?",0,"Like exact?, but also accepts lemmas that leave goals open. Lists each one with the goals left over.",
+   "example (hpq : p → q) (hqr : q → r) (hp : p) : r := by\n  apply?","Try this:\n  [apply] exact (hqr ∘ hpq) hp","Useful when no single term closes the goal. Can be very noisy (see Use them well)."],
+  ["rw?",0,"Tries rewriting with every equation it can find, including yours.",
+   "example (a b c : Nat) (h : a = b) :\n    a + c = b + c := by\n  rw?","Try this:\n  [apply] rw [h]\n  -- no goals","For = goals when you can't remember which lemma to rewrite with."],
+  ["simp?",0,"Runs simp, then shows which lemmas it actually used.",
+   "example (xs : List Nat) :\n    (xs ++ []).length = xs.length := by\n  simp?","Try this:\n  [apply] simp only [List.append_nil]","Turns a mysterious simp into a readable simp only."],
+  ["show_term t",0,"Runs any tactic t and prints the term it built.",
+   "example (hp : p) (hq : q) : p ∧ q := by\n  show_term constructor <;> assumption","Try this:\n  [apply] exact ⟨hp, hq⟩","Connects tactic mode to the term proofs you wrote in Ch03 and Ch04."],
+  ["hint",1,"Tries a list of strong tactics on the goal and reports which ones work. 🎉 means it finished.",
+   "example (hp : p) (hq : q) : p ∧ (q ∨ r) := by\n  hint","Try these:\n  [apply] 🎉 simp_all only [true_or, and_self]\n  [apply] norm_num\n  Remaining subgoals: …","When you have no idea which tactic family fits."],
+  ["aesop?",1,"Automated search: splits ∧/∨/∃, uses hypotheses, runs simp. Prints its proof.",
+   "example (h : p ∧ q) : q ∧ p := by\n  aesop?","Try this:\n  [apply] simp_all only [and_self]","Good for logic puzzles like Ch03. aesop without ? just closes the goal."],
+];
+document.getElementById("askGrid").innerHTML=ask.map(([n,m,what,ex,out,use])=>
+ `<div class="card" style="--c:var(--green)"><h3>${esc(n)} ${tag(m)}</h3><p>${esc(what)}</p>
+  <pre>${esc(ex)}</pre><pre class="try">${esc(out)}</pre><p class="use">${esc(use)}</p></div>`).join("");
+
+const close=[
+  ["omega",0,"linear arithmetic on ℕ and ℤ: + − constants, <, ≤, =, %","example (a b : Nat) (h : a < b) : a + 1 ≤ b := by omega"],
+  ["decide",0,"anything finite and computable: Bool, Fin n, concrete numbers","example : 2 ^ 10 = 1024 := by decide"],
+  ["simp",0,"simplifying with known equations; often finishes = and ↔","example (a : ℕ) : a + 0 = a := by simp"],
+  ["grind",0,"mix of logic, equalities and arithmetic facts in your hypotheses","example (a b : ℕ) (h : a ≤ b) (h2 : b ≤ a) : a = b := by grind"],
+  ["tauto",1,"pure logic: ∧ ∨ → ¬ ↔ over Props","example (h : p ∧ q) : q ∧ p := by tauto"],
+  ["linarith",1,"linear inequalities over ordered fields and ℕ/ℤ","example (a b : ℕ) (h : a ≤ b) : a < b + 1 := by linarith"],
+  ["nlinarith",1,"inequalities with products (squares, x*y)","example (x y : ℝ) (h : x < y) (hx : 0 < x) : x * x < y * y := by nlinarith"],
+  ["ring",1,"equalities of polynomials: expand both sides","example (x y : ℤ) : (x + y)^2 = x^2 + 2*x*y + y^2 := by ring"],
+  ["norm_num",1,"concrete numbers, including primality","example : (17 : ℕ).Prime := by norm_num"],
+  ["positivity",1,"goals 0 ≤ e or 0 < e","example (x : ℝ) : 0 ≤ x^2 + 1 := by positivity"],
+  ["gcongr",1,"a ≤ b from smaller pieces: same shape both sides","example (a b c : ℕ) (h : a ≤ b) : a + c ≤ b + c := by gcongr"],
+];
+document.getElementById("closeRows").innerHTML=close.map(([t,m,g,ex])=>
+ `<tr><td><code class="big">${esc(t)}</code></td><td>${esc(g)}</td><td><code>${esc(ex)}</code></td><td>${tag(m)}</td></tr>`).join("");
+
+const look=[
+  ["#check",0,"The type of a name, so you see what a lemma says.","#check Nat.add_comm\n#check @And.intro","Nat.add_comm (n m : Nat) : n + m = m + n\n@And.intro : ∀ {a b : Prop}, a → b → a ∧ b","@ shows the implicit arguments too."],
+  ["#print",0,"The full definition, or the proof term of a theorem.","#print step1","theorem Ch05.step1 : ∀ (p q : Prop),\n    p → q → p ∧ q :=\nfun p q hp hq => ⟨hp, hq⟩","See what your tactic proof turned into."],
+  ["#print axioms",0,"Which axioms a proof relies on.","theorem foo (a : ℕ) : a + 0 = a := by simp\n#print axioms foo","'foo' depends on axioms: [propext]","Classical.choice in the list means you used em or by_cases."],
+  ["#help tactic",1,"The documentation for a tactic, inside Emacs.","#help tactic omega","syntax \"omega\"...\n  The `omega` tactic, for resolving integer\n  and natural linear arithmetic problems. …","Also #help command, #help option."],
+  ["#loogle",1,"Search Mathlib by name or by shape of statement. Needs internet.","#loogle Nat.succ_le_iff","Loogle Search Results\n  #check Nat.succ_le_iff\n  -- {m n : ℕ} : m.succ ≤ n ↔ m < n","Patterns work too, e.g. #loogle (_ + 0 = _)"],
+  ["trace_state",0,"Prints the goal window as a message, mid-proof.","example (hp : p) : p ∨ q := by\n  trace_state\n  exact Or.inl hp","p q r : Prop\nhp : p\n⊢ p ∨ q","Handy when the goal window is closed, or to compare two points."],
+  ["extract_goal",1,"Turns the current goal into a standalone theorem you can copy.","example (a b : ℕ) (h : a = b) (x : ℕ)\n    (hx : x > 0) : a + x > b := by\n  extract_goal\n  omega","theorem _example.extracted_1 (a b : ℕ)\n  (h : a = b) (x : ℕ) (hx : x > 0) :\n  a + x > b := sorry","Copy a stuck sub-goal out to work on it alone."],
+  ["sorry · ?_ · refine",0,"Leave holes and keep going.","refine ⟨?_, ?_⟩\n· exact hp\n· sorry","warning: declaration uses `sorry`","The cheat sheet covers these."],
+];
+document.getElementById("lookGrid").innerHTML=look.map(([n,m,what,ex,out,use])=>
+ `<div class="card" style="--c:var(--amber)"><h3>${esc(n)} ${tag(m)}</h3><p>${esc(what)}</p>
+  <pre>${esc(ex)}</pre><pre class="try">${esc(out)}</pre><p class="use">${esc(use)}</p></div>`).join("");
+
+const keys=[
+  ["C-c C-i","show or hide the *Lean Goal* window"],
+  ["C-c C-k","how to type the symbol under the cursor"],
+  ["C-c C-r","restart the Lean server for this file"],
+  ["C-c C-d","re-read imports after changing another file"],
+  ["s-l a a","code action: apply a “Try this” suggestion"],
+  ["M-.","jump to a lemma's definition"],
+  ["M-,","jump back"],
+  ["\\and \\or \\to","∧ ∨ →"],
+  ["\\forall \\ex","∀ ∃"],
+  ["\\not \\iff","¬ ↔"],
+  ["\\l \\.","λ and the bullet ·"],
+  ["\\< \\> \\N","⟨ ⟩ and ℕ"],
+];
+document.getElementById("keys").innerHTML=keys.map(([k,d])=>`<div><kbd>${esc(k)}</kbd><span>${esc(d)}</span></div>`).join("");
+}
+</script>
+</body>
+</html>

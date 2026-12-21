@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tactic cheat sheet</title>
+<meta name="claude:search" content="A one-page cheat sheet for Lean 4 tactic mode, from chapter 5 of Theorem Proving in Lean. It shows how to read the goal window, a six-stop route for choosing the next tactic drawn as a metro line, backward versus forward proofs, placeholders like sorry and ?_, and common mistakes with their error messages. Looks like a transit map with code blocks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e8ebef);--muted:light-dark(#5a6470,#9aa5b1);
+  --line:light-dark(#dde2e8,#272e38);--sunk:light-dark(#f3f5f8,#161b22);
+  --red:#e6261f;--blue:light-dark(#0a5cff,#5b93ff);--amber:#ffb400;--green:light-dark(#00a05a,#2cc47e);
+  --mono:"JetBrains Mono",ui-monospace,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:var(--mono);font-size:.92em}
+main{max-width:1100px;margin:0 auto;padding:28px max(16px,4vw) 64px}
+h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 28px;max-width:62ch}
+h2{font-weight:800;font-size:26px;line-height:1.1;margin:56px 0 6px}
+h2+p{color:var(--muted);margin:0 0 18px;max-width:64ch}
+pre{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0;font:14px/1.5 var(--mono)}
+.k{color:var(--blue);font-weight:600}.c{color:var(--muted)}.t{color:var(--red);font-weight:600}.g{color:var(--green);font-weight:600}
+
+/* metro line */
+.route{position:relative;display:grid;gap:14px;padding-left:56px}
+.route::before{content:"";position:absolute;left:20px;top:18px;bottom:18px;width:10px;border-radius:5px;
+  background:linear-gradient(var(--green) 0 17%,var(--blue) 17% 50%,var(--red) 50% 84%,var(--amber) 84%)}
+.stop{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 20px;align-items:start;
+  border-bottom:1px solid var(--line);padding:4px 0 16px}
+.stop::before{content:attr(data-n);position:absolute;left:-52px;top:0;width:36px;height:36px;border-radius:50%;
+  background:var(--bg);border:5px solid var(--col);display:grid;place-items:center;font-weight:800;font-size:15px}
+.stop h3{margin:2px 0 4px;font-size:19px;line-height:1.25}
+.stop .do{display:inline-block;font:600 15px var(--mono);background:var(--col);color:#fff;border-radius:6px;padding:2px 9px;margin-bottom:6px}
+.stop[data-c=amber] .do{color:#111}
+.stop p{margin:0;color:var(--muted)}
+@media(max-width:720px){.stop{grid-template-columns:minmax(0,1fr)}}
+
+/* goal anatomy */
+.anat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.gw{font:15px/1.7 var(--mono);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.gw div{padding:2px 14px}.gw .have{background:color-mix(in srgb,var(--blue) 10%,var(--bg))}
+.gw .need{background:color-mix(in srgb,var(--red) 12%,var(--bg));font-weight:600;padding:6px 14px}
+.gw .lab{font:600 12px Figtree,sans-serif;padding:6px 14px 0;color:var(--muted)}
+table{border-collapse:collapse;width:100%}td,th{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--muted);font-weight:600}
+@media(max-width:720px){.anat{grid-template-columns:minmax(0,1fr)}}
+
+/* two columns */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+.two h3{margin:0 0 8px;font-size:18px}
+.dir{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:600 15px var(--mono);margin:10px 0}
+.dir span{border:2px solid var(--col);border-radius:20px;padding:2px 12px}
+.oops{display:grid;gap:14px}
+.oops article{border-left:6px solid var(--red);padding:2px 0 2px 14px}
+.oops h3{margin:0 0 6px;font-size:17px}.oops p{margin:6px 0 0}
+@media(max-width:600px){table{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Look below ⊢, then pick the tactic</h1>
+<p class="lead">Cheat sheet for Chapter 5 so far: how to read the goal window, which tactic to try next, and the mistakes you already ran into.</p>
+
+<section>
+<h2>The route: which tactic next?</h2>
+<p>Ride the line from stop 1 and get off at the first stop that matches. Green stops finish a goal, blue ones build it, red ones split it, amber opens a hypothesis.</p>
+<div class="route" id="route"></div>
+</section>
+
+<section>
+<h2>Reading the goal window</h2>
+<p>Everything above <code>⊢</code> is what you have. The line after <code>⊢</code> is what you must make.</p>
+<div class="anat">
+  <div class="gw">
+    <div class="lab">have: name : type</div>
+    <div class="have">p q r : Prop</div>
+    <div class="have">hpq : p → q</div>
+    <div class="have">hqr : q → r</div>
+    <div class="have">hp : p</div>
+    <div class="lab">need</div>
+    <div class="need">⊢ r</div>
+  </div>
+  <table>
+    <tr><th>line</th><th>read it as</th></tr>
+    <tr><td><code>p q r : Prop</code></td><td>p, q, r are statements</td></tr>
+    <tr><td><code>hpq : p → q</code></td><td>a function: give it a proof of p, get a proof of q</td></tr>
+    <tr><td><code>hp : p</code></td><td>a proof of p, ready to use</td></tr>
+    <tr><td><code>⊢ r</code></td><td>make a proof of r from the names above</td></tr>
+    <tr><td><code>no goals</code></td><td>done</td></tr>
+    <tr><td><code>case left</code> …</td><td>several goals stacked; prove each one</td></tr>
+  </table>
+</div>
+<p style="color:var(--muted);margin-top:14px">In Emacs, put the cursor after a tactic line and <code>*Lean Goal*</code> shows the state after that line. In a message like <code>64:9</code>, 64 is the line and 9 is the column.</p>
+</section>
+
+<section>
+<h2>Backward and forward: same proof</h2>
+<p>Tactics like <code>apply</code> start from the goal and work back. Term mode starts from what you have and works forward.</p>
+<div class="two">
+  <div>
+    <h3>Backward, with tactics</h3>
+    <div class="dir"><span style="--col:var(--red)">⊢ r</span>←<span style="--col:var(--blue)">⊢ q</span>←<span style="--col:var(--green)">⊢ p</span></div>
+<pre><span class="k">by</span>
+  <span class="t">apply</span> hqr   <span class="c">-- ⊢ r  becomes ⊢ q</span>
+  <span class="t">apply</span> hpq   <span class="c">-- ⊢ q  becomes ⊢ p</span>
+  <span class="g">exact</span> hp    <span class="c">-- no goals</span></pre>
+  </div>
+  <div>
+    <h3>Forward, as one term</h3>
+    <div class="dir"><span style="--col:var(--green)">hp : p</span>→<span style="--col:var(--blue)">hpq hp : q</span>→<span style="--col:var(--red)">hqr (hpq hp) : r</span></div>
+<pre><span class="k">by</span>
+  <span class="g">exact</span> hqr (hpq hp)</pre>
+  </div>
+</div>
+<p style="color:var(--muted);margin-top:14px">When stuck, ask: which function ends in my goal?</p>
+</section>
+
+<section>
+<h2>Placeholders: leave a hole on purpose</h2>
+<p>Write the steps you know, leave a hole, read the goal at the hole, fill it in.</p>
+<table>
+  <tr><th>write</th><th>means</th><th>use it</th></tr>
+  <tr><td><code>sorry</code></td><td>TODO; compiles with a warning</td><td>end a half-done proof, click it to see the goal</td></tr>
+  <tr><td><code>refine hqr ?_</code></td><td>?_ becomes a new goal for later</td><td>like <code>apply</code>, but you write the shape</td></tr>
+  <tr><td><code>exact _</code></td><td>"Lean, guess this"</td><td>fails here, but the error prints the goal</td></tr>
+</table>
+<pre style="margin-top:14px"><span class="k">by</span>
+  <span class="t">apply</span> hqr
+  sorry        <span class="c">-- click: *Lean Goal* shows ⊢ q</span></pre>
+</section>
+
+<section>
+<h2>Mistakes you already made</h2>
+<p>Each one has an error message you will see again.</p>
+<div class="oops">
+  <article>
+    <h3><code>intro</code> when the goal has no arrow</h3>
+<pre>example (hpq : p → q) (hqr : q → r) (hp : p) : r := <span class="k">by</span>
+  intro hpq hqr hp   <span class="c">-- goal is ⊢ r: nothing to intro</span></pre>
+    <p>Names before the <code>:</code> are already above ⊢. Use <code>intro</code> only when the goal is <code>_ → _</code> or <code>∀</code>.</p>
+  </article>
+  <article>
+    <h3><code>apply</code> with the wrong conclusion</h3>
+<pre>  apply hpq hp   <span class="c">-- hpq hp : q, but the goal is r</span></pre>
+    <p>What you apply must end in the goal. Apply the bare name and let Lean ask for its input.</p>
+  </article>
+  <article>
+    <h3><code>exact _</code></h3>
+<pre>error: don't know how to synthesize placeholder</pre>
+    <p><code>_</code> asks Lean to guess, and it can't. Use <code>sorry</code> or <code>?_</code>.</p>
+  </article>
+  <article>
+    <h3>Ending with goals left</h3>
+<pre>error: unsolved goals
+⊢ p</pre>
+    <p>The proof ran out of lines before the goal closed. The goal shown is the one still open.</p>
+  </article>
+</div>
+</section>
+</main>
+<script>
+{
+const stops=[
+  ["green","Is the goal exactly one of the names?","exact h","hp : p and ⊢ p. assumption does the search for you.","hp : p\n⊢ p","exact hp\n-- no goals"],
+  ["blue","Does some name end in the goal?","apply f","hqr : q → r and ⊢ r. Lean then asks for the input, q.","hqr : q → r\n⊢ r","apply hqr\n-- ⊢ q"],
+  ["blue","Is the goal an arrow a → b, or a ∀?","intro h","Adds h : a above ⊢ and leaves b below. Same as writing λ h =>.","⊢ p → q → p","intro hp hq\n-- hp : p, hq : q ⊢ p"],
+  ["red","Is the goal a ∧ b?","constructor","Two goals, one per side. Put each under its own ·.","⊢ p ∧ q","constructor\n· exact hp\n· exact hq"],
+  ["red","Is the goal a ∨ b?","left / right","Pick the side you can prove. Same as Or.inl / Or.inr.","hq : q\n⊢ p ∨ q","right\nexact hq"],
+  ["amber","Is a name above an ∧, ∨ or ∃ you need to open?","obtain / cases","∧ and ∃ give the pieces. ∨ gives two cases, one per side.","h : p ∧ q\n⊢ q","obtain ⟨hp, hq⟩ := h\nexact hq"]
+];
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+document.getElementById("route").innerHTML=stops.map(([c,q,t,why,before,after],i)=>
+  `<div class="stop" data-n="${i+1}" data-c="${c}" style="--col:var(--${c})">
+    <div><h3>${esc(q)}</h3><span class="do">${esc(t)}</span><p>${esc(why)}</p></div>
+    <pre>${esc(before)}\n<span class="c">─────────</span>\n${esc(after)}</pre>
+  </div>`).join("");
+}
+</script>
+</body>
+</html>

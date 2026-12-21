@@ -33,7 +33,7 @@ theorem step1 (hp : p) (hq : q) : p ∧ q := by
 -- Your turn: same idea, the other order, written with `And.intro`.
 example (hp : p) (hq : q) : q ∧ p := by
   apply And.intro
-  exact hq 
+  exact hq
   exact hp
 
 /-! ## Step 2 — `apply`: work backwards
@@ -50,12 +50,19 @@ theorem test (hp : p) (hq : q) : p ∧ q ∧ p := by
   apply And.intro
   exact hp
   apply And.intro
-  exact hq
   exact hp
+  exact hq
 
 -- Your turn: two `apply`s and one `exact`. What does `hqr` conclude?
 example (hpq : p → q) (hqr : q → r) (hp : p) : r := by
-  sorry
+  apply hqr
+  apply hpq
+  apply hp
+
+example (hpq : p → q) (hqr : q → r) (hp : p) : r := by
+  apply hqr
+  apply hpq
+  exact hp
 
 /-! ## Step 3 — Structure: bullets `·` and `case`
 
@@ -83,7 +90,11 @@ example (hp : p) (hq : q) : p ∧ q ∧ p := by
 
 -- Your turn: use `apply And.intro` and bullets.
 example (hp : p) (hq : q) (hr : r) : (p ∧ q) ∧ r := by
-  sorry
+  apply And.intro
+  · exact hp
+  · apply And.intro
+  · exact hq
+  · exact hr
 
 /-! ## Step 4 — `intro`: the tactic λ
 
@@ -102,8 +113,7 @@ example (α : Type) (p q : α → Prop) : (∃ x, p x ∧ q x) → ∃ x, q x �
   exact ⟨w, hqw, hpw⟩
 
 -- Your turn (from Ch04): count the arrows first.
-example (α : Type) (p q : α → Prop) :
-    (∀ x, p x → q x) → (∀ x, p x) → ∀ x, q x := by
+example (α : Type) (p q : α → Prop) : (∀ x, p x → q x) → (∀ x, p x) → ∀ x, q x := by
   sorry
 
 /-! ## Step 5 — `assumption`, `rfl`, `repeat`
@@ -259,8 +269,8 @@ example (a b c : Nat) (h₁ : a = b) (h₂ : c = b) : a = c := by
 example (xs : List Nat) : (xs ++ []).length = xs.length := by
   simp
 
-example (x y z : Nat) (p : Nat → Prop) (h : p (x * y)) :
-    p ((x + 0) * (0 + y * 1 + z * 0)) := by
+example (x y z : Nat) (p : Nat → Prop) (h : p (x * y))
+    : p ((x + 0) * (0 + y * 1 + z * 0)) := by
   simp
   assumption
 
