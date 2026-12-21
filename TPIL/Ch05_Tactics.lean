@@ -130,6 +130,13 @@ example (x y z w : Nat) (h₁ : x = y) (h₂ : y = z) (h₃ : z = w) : x = w := 
   apply Eq.trans h₂
   assumption
 
+example : ∀ a b c : Nat, a = b → a = c → c = b := by
+  intros
+  apply Eq.trans
+  apply Eq.symm
+  assumption
+  assumption
+
 example : 2 + 3 = 5 := by
   rfl
 
