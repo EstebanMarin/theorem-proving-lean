@@ -91,9 +91,9 @@ example (hp : p) (hq : q) : p ∧ q ∧ p := by
 -- Your turn: use `apply And.intro` and bullets.
 example (hp : p) (hq : q) (hr : r) : (p ∧ q) ∧ r := by
   apply And.intro
-  · exact hp
   · apply And.intro
-  · exact hq
+    · exact hp
+    · exact hq
   · exact hr
 
 /-! ## Step 4 — `intro`: the tactic λ
@@ -114,7 +114,8 @@ example (α : Type) (p q : α → Prop) : (∃ x, p x ∧ q x) → ∃ x, q x �
 
 -- Your turn (from Ch04): count the arrows first.
 example (α : Type) (p q : α → Prop) : (∀ x, p x → q x) → (∀ x, p x) → ∀ x, q x := by
-  sorry
+  intro hpq hp x
+  apply hpq x (hp x)
 
 /-! ## Step 5 — `assumption`, `rfl`, `repeat`
 
