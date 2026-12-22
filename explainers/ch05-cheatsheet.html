@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tactic cheat sheet</title>
-<meta name="claude:search" content="A one-page cheat sheet for Lean 4 tactic mode, from chapter 5 of Theorem Proving in Lean. It shows how to read the goal window, a six-stop route for choosing the next tactic drawn as a metro line, backward versus forward proofs, placeholders like sorry and ?_, and common mistakes with their error messages. Looks like a transit map with code blocks.">
+<meta name="claude:search" content="A one-page cheat sheet for Lean 4 tactic mode, from chapter 5 of Theorem Proving in Lean. It shows how to read the goal window, a six-stop route for choosing the next tactic drawn as a metro line, backward versus forward proofs, placeholders like sorry and ?_, exact versus apply, tactic combinators like placeholders like sorry and ?_, and common mistakes with their error messages.lt;;placeholders like sorry and ?_, and common mistakes with their error messages.gt;, all_goals, first, try and repeat, working with several goals, common mistakes with their error messages, and Emacs habits. Looks like a transit map with code blocks.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -135,6 +135,68 @@ th{font-size:14px;color:var(--muted);font-weight:600}
 </section>
 
 <section>
+<h2>exact or apply?</h2>
+<p>They behave the same when the name fits the goal exactly. They differ when it still needs inputs.</p>
+<table>
+  <tr><th></th><th><code>exact h</code></th><th><code>apply h</code></th></tr>
+  <tr><td>h fits the goal exactly</td><td>closes it</td><td>closes it (same)</td></tr>
+  <tr><td>h still needs inputs</td><td>error: type mismatch</td><td>each missing input becomes a new goal</td></tr>
+  <tr><td>when wrong</td><td>fails on that line</td><td>may leave strange goals that fail later</td></tr>
+</table>
+<pre style="margin-top:14px">hqr : q → r   ⊢ r
+  <span class="t">apply</span> hqr    <span class="c">-- ✓ the q is missing, so ⊢ q</span>
+  <span class="g">exact</span> hqr    <span class="c">-- ✗ hqr is a function q → r, not an r</span></pre>
+<p style="color:var(--muted);margin-top:14px">Finish with exact, work backwards with apply.</p>
+</section>
+
+<section>
+<h2>Combining tactics: &lt;;&gt; and friends</h2>
+<p>A new line works on the first goal only. These run a tactic on several goals, or try a list of tactics.</p>
+<table>
+  <tr><th>write</th><th>means</th><th>example that works</th></tr>
+  <tr><td><code>t1 &lt;;&gt; t2</code></td><td>run t2 on every goal t1 created; fails if any fails</td><td><code>constructor &lt;;&gt; assumption</code></td></tr>
+  <tr><td><code>all_goals t</code></td><td>run t on every open goal</td><td><code>constructor</code><br><code>all_goals assumption</code></td></tr>
+  <tr><td><code>first | t1 | t2</code></td><td>try t1; if it fails, try t2</td><td><code>first | (left; assumption) | (right; assumption)</code></td></tr>
+  <tr><td><code>try t</code></td><td>run t, and if it fails do nothing</td><td><code>constructor &lt;;&gt; (try constructor) &lt;;&gt; assumption</code></td></tr>
+  <tr><td><code>repeat t</code></td><td>run t until it fails</td><td><code>repeat (first | constructor | assumption)</code></td></tr>
+  <tr><td><code>(t1; t2)</code></td><td>group two tactics into one</td><td><code>(left; assumption)</code></td></tr>
+</table>
+<div class="two" style="margin-top:14px">
+<pre><span class="c">-- by hand</span>
+  <span class="t">constructor</span>   <span class="c">-- ⊢ p   and   ⊢ q</span>
+  · <span class="g">assumption</span>
+  · <span class="g">assumption</span></pre>
+<pre><span class="c">-- same, with &lt;;&gt;</span>
+  <span class="t">constructor</span> &lt;;&gt; <span class="g">assumption</span></pre>
+</div>
+<p style="color:var(--muted);margin-top:14px">Typed as plain ASCII &lt; ; &gt;, with no \ shortcut. Use it when every case closes the same way; otherwise use bullets.</p>
+</section>
+
+<section>
+<h2>Several goals at once</h2>
+<p>constructor, cases and apply can each leave more than one goal. The goal window shows them all, each with a case name.</p>
+<div class="two">
+  <div>
+    <h3>cases on ∨: one goal per side</h3>
+<pre><span class="k">example</span> : p ∨ p → p := <span class="k">by</span>
+  <span class="t">intro</span> h
+  <span class="t">cases</span> h <span class="k">with</span>
+  | inl hp => <span class="g">exact</span> hp   <span class="c">-- h came from Or.inl</span>
+  | inr hp => <span class="g">exact</span> hp   <span class="c">-- h came from Or.inr</span></pre>
+    <p style="color:var(--muted)">Same as Or.elim in Ch03: each case is one of its two functions.</p>
+  </div>
+  <div>
+    <h3>apply can leave a ?b to fill in</h3>
+<pre><span class="k">example</span> (h₁ : a = b) (h₂ : b = c) : a = c := <span class="k">by</span>
+  <span class="t">apply</span> Eq.trans   <span class="c">-- ⊢ a = ?b   and   ⊢ ?b = c</span>
+  <span class="g">assumption</span>       <span class="c">-- h₁, so ?b becomes b</span>
+  <span class="g">assumption</span>       <span class="c">-- h₂</span></pre>
+    <p style="color:var(--muted)">?b is a value Lean doesn't know yet. The first goal you close fills it in.</p>
+  </div>
+</div>
+</section>
+
+<section>
 <h2>Mistakes you already made</h2>
 <p>Each one has an error message you will see again.</p>
 <div class="oops">
@@ -160,7 +222,45 @@ th{font-size:14px;color:var(--muted);font-weight:600}
 ⊢ p</pre>
     <p>The proof ran out of lines before the goal closed. The goal shown is the one still open.</p>
   </article>
+  <article>
+    <h3>Naming a ∀ element like a proof</h3>
+<pre>⊢ (∀ x, p x → q x) → (∀ x, p x) → ∀ x, q x
+  intro hpq hp hq     <span class="c">-- hq : α, goal ⊢ q hq</span></pre>
+    <p>An intro for <code>∀ x</code> brings in an <b>element</b>; one for <code>→</code> brings in a <b>proof</b>. Check the type: <code>α</code> or a Prop. Name it <code>x</code>.</p>
+  </article>
+  <article>
+    <h3>p x when p is just a Prop</h3>
+<pre>error: Function expected at
+  p
+but this term has type
+  Prop</pre>
+    <p><code>p : Prop</code> is one statement. Only a predicate <code>p : α → Prop</code> can be written <code>p x</code>. Keep the binders <code>(α : Type) (p q : α → Prop)</code>.</p>
+  </article>
+  <article>
+    <h3>One step too many</h3>
+<pre>h₂ : b = c   ⊢ b = c
+  apply Eq.trans h₂   <span class="c">-- now ⊢ c = c, and assumption fails</span></pre>
+    <p>Before each tactic, check stop 1: is the goal already one of the names? Then you're done.</p>
+  </article>
+  <article>
+    <h3>Taking exact? answers as they are</h3>
+<pre>Try this: (expose_names; exact (hpq x ∘ fun a => hp x) p_1)</pre>
+    <p>Correct but roundabout. Unfold it: <code>(f ∘ g) y = f (g y)</code>, and <code>fun a => hp x</code> ignores <code>a</code>. What's left is <code>exact hpq x (hp x)</code>.</p>
+  </article>
 </div>
+</section>
+
+<section>
+<h2>Emacs: seeing the goal</h2>
+<p>Small habits that make the goal window easier to read.</p>
+<table>
+  <tr><th>do</th><th>to</th></tr>
+  <tr><td><code>C-c C-i</code></td><td>show or hide *Lean Goal*</td></tr>
+  <tr><td><code>M-x toggle-truncate-lines</code></td><td>cut long lines instead of wrapping (run it in the buffer you want)</td></tr>
+  <tr><td><code>C-x o</code></td><td>move the cursor to the other window</td></tr>
+  <tr><td><code>trace_state</code></td><td>print the goal as a message at that point in the proof</td></tr>
+  <tr><td>first error only</td><td>fix the first red message; later ones often follow from it</td></tr>
+</table>
 </section>
 </main>
 <script>

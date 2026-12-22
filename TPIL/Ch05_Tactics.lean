@@ -145,7 +145,9 @@ example (hp : p) (hq : q) (hr : r) : p ∧ q ∧ r := by
 
 -- Your turn: `apply Eq.trans`, then `assumption` twice.
 example (a b c : Nat) (h₁ : a = b) (h₂ : b = c) : a = c := by
-  sorry
+  apply Eq.trans
+  assumption
+  assumption
 
 /-! ## Step 6 — `cases`: take a hypothesis apart
 
